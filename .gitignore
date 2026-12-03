@@ -59,6 +59,10 @@
 !/baselines/cellpose/run_cellpose.py
 !/baselines/cellpose/run_cellpose3d.py
 !/baselines/cellpose/run_cellpose3d_files.py
+!/baselines/cellpose/run_cellpose_sam.py
+!/baselines/cellpose/run_cellpose_sam3d.py
+!/baselines/cellpose/run_cellpose_sam3d_files.py
+!/baselines/cellpose/torchvision_stub/
 !/baselines/instanseg/
 /baselines/instanseg/*
 !/baselines/instanseg/*.py

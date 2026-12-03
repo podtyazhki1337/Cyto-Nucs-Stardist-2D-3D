@@ -137,7 +137,10 @@ def main():
     for dataset, splits in raw.items():
         for pair in [f'{c}-{p}' for c, p in DATASETS[dataset][2]]:
             for split in list(splits) + ['all']:
-                images = [r for s in (splits if split == 'all' else [split]) for res in splits[s].values() for r in res if r['pair'] == pair]
+                # 'all': every split once; the spheroid's train_regions is the whole annotated volume, and its val / test
+                # blocks are crops of that volume, so there 'all' is train_regions alone (no pair counted twice).
+                members = (['train_regions'] if 'train_regions' in splits else list(splits)) if split == 'all' else [split]
+                images = [r for s in members for res in splits[s].values() for r in res if r['pair'] == pair]
                 recs = [rec for r in images for rec in r['records']]
                 table[f'{dataset} | {pair} | {split}'] = dict(
                     images=len(images), pairs=len(recs),
