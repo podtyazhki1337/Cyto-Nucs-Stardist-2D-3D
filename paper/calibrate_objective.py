@@ -10,6 +10,7 @@ Methods (the arguments after `--` are those of the method's scoring call):
   stardist  run_files.py models: prob threshold of each model in PROB_GRID plus its own, its own NMS threshold;
   hsd       run_hsd.py model: prob threshold of each branch in PROB_GRID plus its own, its own NMS thresholds;
   cellpose  run_cellpose.py models (cellpose env): the cellprob x flow grid of run_cellpose.py, per level.
+  cpsam     run_cellpose_sam.py models (env with cellpose 4): the same cellprob x flow grid, per level.
 
 Usage:
   python paper/calibrate_objective.py grid --method stardist --out OUT --gpu 0 -- --data DIR --score --inner ... --outer ...
@@ -96,6 +97,23 @@ def method(name, gpu, argv):
 
         def predict(x, values):
             return {level: m.predict(chosen[level][0], x, level, chosen[level][1], *values[level]) for level in values}
+        return SimpleNamespace(data=m.DATA, names=m.names, read=lambda s, n: tifffile.imread(m.DATA / s / 'images' / n),
+                               levels=(m.args.inner, m.args.outer), settings=settings, predict=predict,
+                               own={level: f"c{spec['cellprob_threshold']:+.1f}_f{spec['flow_threshold']:.1f}"
+                                    for level, spec in info['levels'].items()})
+    if name == 'cpsam':                                    # Cellpose-SAM (run_cellpose_sam.py; env with cellpose 4)
+        m = load_script(HERE / 'cellpose' / 'run_cellpose_sam.py', argv + ['--gpu', gpu])
+        import tifffile
+        import torch
+        from cellpose import models as cp_models
+        info = json.loads((m.OUT / 'training.json').read_text())
+        chosen = {level: cp_models.CellposeModel(gpu=torch.cuda.is_available(), pretrained_model=str(
+                      spec['weights'] if Path(spec['weights']).is_absolute() else m.OUT / spec['weights']))
+                  for level, spec in info['levels'].items()}
+        settings = {level: {f'c{c:+.1f}_f{f:.1f}': [c, f] for c in m.CELLPROB for f in m.FLOW} for level in chosen}
+
+        def predict(x, values):
+            return {level: m.predict(chosen[level], x, level, *values[level]) for level in values}
         return SimpleNamespace(data=m.DATA, names=m.names, read=lambda s, n: tifffile.imread(m.DATA / s / 'images' / n),
                                levels=(m.args.inner, m.args.outer), settings=settings, predict=predict,
                                own={level: f"c{spec['cellprob_threshold']:+.1f}_f{spec['flow_threshold']:.1f}"
@@ -200,7 +218,7 @@ def main():
     own, scorer_argv = split_argv(sys.argv[1:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('step', choices=('grid', 'select', 'predict'))
-    parser.add_argument('--method', choices=('stardist', 'hsd', 'cellpose'))
+    parser.add_argument('--method', choices=('stardist', 'hsd', 'cellpose', 'cpsam'))
     parser.add_argument('--out', required=True)
     parser.add_argument('--gpu', default='')
     parser.add_argument('--data', help='select: the dataset (its val split)')

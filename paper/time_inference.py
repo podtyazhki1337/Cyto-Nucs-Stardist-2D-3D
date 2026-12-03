@@ -48,7 +48,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]                   # the repository root
 HERE = ROOT / 'baselines'                                    # the baseline scripts
-METHODS = ('cytonucs', 'cytonucs-blocks', 'stardist', 'stardist-blocks', 'hsd', 'cellpose', 'cellpose-blocks')
+METHODS = ('cytonucs', 'cytonucs-blocks', 'stardist', 'stardist-blocks', 'hsd', 'cellpose', 'cellpose-blocks', 'cpsam', 'instanseg')
 
 
 def split_argv(argv):
@@ -284,6 +284,45 @@ def cellpose(split, limit, argv):
                            settings={level: dict(diameter=d, cellprob=c, flow=f) for level, (_, d, c, f) in chosen.items()})
 
 
+def cpsam(split, limit, argv):
+    """Cellpose-SAM (run_cellpose_sam.py models, an env with cellpose 4): both levels with their chosen settings."""
+    m = load_script(HERE / 'cellpose' / 'run_cellpose_sam.py', argv + ['--gpu', args.gpu])
+    import tifffile
+    import torch
+    from cellpose import models as cp_models
+    info = json.loads((m.OUT / 'training.json').read_text())['levels']
+    chosen = {level: (cp_models.CellposeModel(gpu=torch.cuda.is_available(), pretrained_model=str(spec['weights'] if Path(spec['weights']).is_absolute() else m.OUT / spec['weights'])),
+                      spec['cellprob_threshold'], spec['flow_threshold']) for level, spec in info.items()}
+    names = spread(m.names(split), limit)
+
+    def predict(image):
+        return {level: m.predict(model, image, level, cellprob, flow) for level, (model, cellprob, flow) in chosen.items()}
+    return SimpleNamespace(names=names, inputs=[tifffile.imread(m.DATA / split / 'images' / n) for n in names], predict=predict,
+                           parameters=sum(sum(p.numel() for p in model.net.parameters()) for model, *_ in chosen.values()),
+                           framework='torch', link=None,
+                           settings={level: dict(cellprob=c, flow=f) for level, (_, c, f) in chosen.items()})
+
+
+def instanseg(split, limit, argv):
+    """InstanSeg (run_instanseg.py, env instanseg): one model for both levels with its own links (shared labels)."""
+    m = load_script(HERE / 'instanseg' / 'run_instanseg.py', argv + ['--gpu', args.gpu])
+    info = json.loads((m.OUT / 'training.json').read_text())
+    model = m.pretrained_model() if info.get('pretrained_only') else m.load_trained()
+    setting = (info['pixel_size'], info['seed_threshold'], info['mask_threshold'])
+    names = spread(m.names(split), limit)
+
+    def predict(x):
+        nuclei, cells, _ = m.predict(model, x, *setting)
+        return {'nucleus': nuclei, 'cytoplasm': cells}
+    try:                                                 # the InstanSeg wrapper holds the network as .instanseg
+        parameters = sum(p.numel() for p in getattr(model, 'instanseg', model).parameters())
+    except (AttributeError, RuntimeError):
+        parameters = info.get('parameters', 0)
+    return SimpleNamespace(names=names, inputs=[m.image(split, n) for n in names], predict=predict, parameters=parameters,
+                           framework='torch', link=None,
+                           settings=dict(pixel_size=setting[0], seed_threshold=setting[1], mask_threshold=setting[2]))
+
+
 def cellpose_blocks(split, limit, argv):
     m = load_script(HERE / 'cellpose' / 'run_cellpose3d.py', argv + ['--gpu', args.gpu])
     import torch
@@ -323,7 +362,8 @@ def main():
     device = DevicePeak(args.gpu)
     started = time.time()
     loaders = {'cytonucs': cytonucs, 'cytonucs-blocks': lambda s, l, a: cytonucs(s, l, a, blocks=True), 'stardist': stardist,
-               'stardist-blocks': stardist_blocks, 'hsd': hsd, 'cellpose': cellpose, 'cellpose-blocks': cellpose_blocks}
+               'stardist-blocks': stardist_blocks, 'hsd': hsd, 'cellpose': cellpose, 'cellpose-blocks': cellpose_blocks,
+               'cpsam': cpsam, 'instanseg': instanseg}
     run = loaders[args.method](args.split, args.limit, scorer_argv)
     load_s = time.time() - started
     print(f'{args.method}: {len(run.inputs)} inputs, {run.parameters} parameters, loaded in {load_s:.0f} s', flush=True)
