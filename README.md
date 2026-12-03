@@ -308,6 +308,7 @@ metrics). Changes to third-party code are marked in the code.
 | StarDist [1, 2], one model per level (2D / 3D) | `baselines/stardist3d/run_files.py` (datasets of one file per image), `run_fullres.py` (spatially split volume) | this one |
 | HydraStarDist [7] and HydraStarDist+WBR | `baselines/hydrastardist/run_hsd.py [--wbr]`; the authors' package is vendored with its BSD licence. The released WBR layer has zero gradient (`check_wbr_gradient.py`); `--wbr` trains with the paper's WBR made differentiable | this one |
 | Cellpose [8] (version 3), fine-tuned and pretrained | `baselines/cellpose/run_cellpose.py` (2D), `run_cellpose3d.py`, `run_cellpose3d_files.py` (3D) | `pip install cellpose==3.*` |
+| Cellpose-SAM [16] (Cellpose 4), fine-tuned | `baselines/cellpose/run_cellpose_sam.py` (2D), `run_cellpose_sam3d.py`, `run_cellpose_sam3d_files.py` (3D); `--torchvision-stub` where torchvision does not load | `pip install cellpose==4.*` (4.0.5 tested) |
 | InstanSeg [9], trained and pretrained | `baselines/instanseg/run_instanseg.py` (one model for nuclei and cells, its own links) | `pip install instanseg-torch` (0.1.2 tested) |
 | nnU-Net v2 [14] (KiTS23) | `baselines/nnunet/prepare_kits.py`, `to_instances.py` | `pip install nnunetv2` (2.6.4 tested) |
 
@@ -398,3 +399,5 @@ Contact: mayurovm@gmail.com
     [doi:10.1038/s41592-020-01008-z](https://doi.org/10.1038/s41592-020-01008-z)
 15. F. Piccinini, A. Diosdi. 2024_Hollandi-4_Co_culture_images_and_masks. figshare (2024).
     [doi:10.6084/m9.figshare.24982227](https://doi.org/10.6084/m9.figshare.24982227)
+16. M. Pachitariu, M. Rariden, C. Stringer. Cellpose-SAM: superhuman generalization for cellular segmentation.
+    bioRxiv (2025). [doi:10.1101/2025.04.28.651001](https://doi.org/10.1101/2025.04.28.651001)
