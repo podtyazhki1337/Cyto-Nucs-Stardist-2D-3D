@@ -9,67 +9,36 @@
   },
   "model": {
     "ndim": 3,
-    "anisotropy": [
-      5,
-      1,
-      1
-    ],
-    "nucleus_grid": [
-      1,
-      2,
-      2
-    ],
-    "cytoplasm_grid": [
-      1,
-      2,
-      2
-    ],
+    "anisotropy": [2.5, 1, 1],
+    "nucleus_grid": [1, 2, 2],
+    "cytoplasm_grid": [1, 2, 2],
     "unet_n_filter_base": 32,
-    "unet_pool_schedule": null,
-    "unet_kernel_schedule": null
+    "unet_pool_schedule": [[1, 2, 2], [2, 2, 2], [2, 2, 2], [1, 2, 2]],
+    "unet_kernel_schedule": [[1, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3], [3, 3, 3]]
   },
   "training": {
-    "train_patch_size": [
-      16,
-      448,
-      448
-    ],
-    "train_epochs": 600,
+    "train_patch_size": [16, 160, 160],
+    "train_epochs": 200,
     "steps_per_epoch": 100,
     "lr_decay_steps": 5000,
     "fg_crop_prob": 0.9,
     "resume_from_checkpoint": null,
     "seed": 42,
-    "image_batch_size": 1,
-    "prompts_per_crop": 2,
-    "detector_prompt_slots": 0,
-    "object_crop_shares": null,
+    "image_batch_size": 2,
+    "prompts_per_crop": 3,
+    "detector_prompt_slots": 1,
     "train_region_crops": false,
     "annotated_anchor_share": 0.0,
     "init_weights": null,
     "extra_train_dirs": [],
-    "extra_train_share": 0.0,
-    "mask_prompt_fraction": 0.0,
-    "mask_prompt_start_epoch": 20
+    "extra_train_share": 0.0
   },
   "inference": {
     "checkpoint_path": "runs/my_run/weights_best.weights.h5",
-    "refinement_mode": "mask",
     "refine_feature_cache_windows": 1,
-    "semantic_scores": false,
-    "semantic_min_nucleus": 0.0,
-    "semantic_min_cytoplasm": 0.0,
-    "quality_gates_override": null,
-    "refinement_iterations": 1,
-    "center_vote_grouping": false,
-    "center_vote_radius": 0.25,
-    "refinement_patch_size": null,
+    "refinement_patch_size": [0, 160, 160],
     "nms_candidate_spacing": 0.12,
-    "tta_flips": false,
-    "refinement_windows": false,
-    "skip_covered_prompts": false,
-    "refinement_roi_stride": 0,
-    "refinement_roi_size_step": 0
+    "nms_border_exclude_xy": 1
   },
   "loss_weights": {
     "lambda_prob_nucleus": 1.0,
@@ -78,47 +47,41 @@
     "lambda_dist_cytoplasm": 0.5,
     "lambda_containment": 0.1,
     "lambda_wbr": 0.15,
-    "lambda_consistency": 0,
-    "enable_consistency": false,
-    "lambda_fragmentation": 0.0,
-    "lambda_background_penalty": 0,
     "lambda_cyto_mask": 0.4,
     "lambda_nuc_mask": 0.4
   },
   "loss_params": {
-    "wbr_sigma": 2.0,
+    "containment_margin": 1.0,
+    "max_assignment_distance": 25.0,
+    "wbr_sigma": 1.0,
     "wbr_warmup_epochs": 30,
     "w_containment_geometric": 1.0,
-    "w_containment_distance": 0.0,
     "w_center_separation": 0.0,
     "w_cyto_support": 0.15,
     "mask_ce_empty_weight": 0.25,
-    "prompt_consistency_weight": 0.0,
-    "mask_quality_weight": 0.0,
-    "cell_prompt_separation_weight": 0.0,
-    "cell_z_dice_weight": 0.0,
-    "nucleus_z_dice_weight": 0.0,
-    "nucleus_prob_object_weight": 0.0,
-    "cytoplasm_prob_object_weight": 0.0,
-    "prob_object_peak_weight": 0.0,
-    "mask_quality_rank_weight": 0.0,
-    "object_losses_min_area_from_gate": false,
-    "semantic_foreground_weight": 0.0,
-    "dist_polar_iou_weight": 0.0,
-    "prob_iou_aware": 0.0,
-    "center_offset_weight": 0.0
+    "prompt_consistency_weight": 0.1,
+    "mask_quality_weight": 0.1,
+    "cell_prompt_separation_weight": 0.1,
+    "cell_z_dice_weight": 0.1,
+    "nucleus_z_dice_weight": 0.1,
+    "nucleus_prob_object_weight": 0.25,
+    "cytoplasm_prob_object_weight": 0.25,
+    "prob_object_peak_weight": 0.25,
+    "mask_quality_rank_weight": 0.1,
+    "object_losses_min_area_from_gate": true,
+    "semantic_foreground_weight": 1.0
   },
   "augmentation": {
-    "zoom_range": null,
+    "zoom_range": [0.8, 1.25],
     "negative_prompt_prob": 0.1,
-    "negative_prompt_inside_outer": 0.0,
-    "zoom_z_range": null,
-    "prompt_uniform_prob": 0.0
+    "elastic_alpha": 5.0,
+    "elastic_sigma": 10.0
   },
   "evaluation": {
-    "eval_dice_every": 5,
-    "min_eval_epoch": 0,
-    "save_every_n_epochs": 10
+    "eval_dice_every": 20,
+    "min_eval_epoch": 20,
+    "save_every_n_epochs": 50,
+    "fullval_train_volumes": 3
   },
   "gpu_config": {
     "visible_devices": "0"

@@ -1,0 +1,88 @@
+{
+  "mode": "train",
+  "experiment": {
+    "name": "my_run"
+  },
+  "data": {
+    "dataset_dir": "data/my_dataset",
+    "repool_freq": 10
+  },
+  "model": {
+    "ndim": 2,
+    "anisotropy": [1, 1],
+    "nucleus_grid": [2, 2],
+    "cytoplasm_grid": [2, 2],
+    "unet_n_filter_base": 64,
+    "unet_pool_schedule": [[2, 2], [2, 2], [2, 2], [2, 2]],
+    "unet_kernel_schedule": [[3, 3], [3, 3], [3, 3], [3, 3], [3, 3]]
+  },
+  "training": {
+    "train_patch_size": [256, 256],
+    "train_epochs": 400,
+    "steps_per_epoch": 100,
+    "lr_decay_steps": 6667,
+    "fg_crop_prob": 0.9,
+    "resume_from_checkpoint": null,
+    "seed": 42,
+    "image_batch_size": 32,
+    "prompts_per_crop": 3,
+    "detector_prompt_slots": 1,
+    "train_region_crops": false,
+    "annotated_anchor_share": 0.0,
+    "init_weights": null,
+    "extra_train_dirs": [],
+    "extra_train_share": 0.0
+  },
+  "inference": {
+    "checkpoint_path": "runs/my_run/weights_best.weights.h5",
+    "refine_feature_cache_windows": 32,
+    "refinement_patch_size": [256, 256],
+    "nms_candidate_spacing": 0.25,
+    "skip_covered_prompts": true,
+    "refinement_roi_stride": 128
+  },
+  "loss_weights": {
+    "lambda_prob_nucleus": 1.0,
+    "lambda_dist_nucleus": 0.2,
+    "lambda_prob_cytoplasm": 1.0,
+    "lambda_dist_cytoplasm": 0.5,
+    "lambda_containment": 0.1,
+    "lambda_wbr": 0.15,
+    "lambda_cyto_mask": 0.4,
+    "lambda_nuc_mask": 0.4
+  },
+  "loss_params": {
+    "wbr_sigma": 1.0,
+    "wbr_warmup_epochs": 30,
+    "w_containment_geometric": 1.0,
+    "w_center_separation": 0.0,
+    "w_cyto_support": 0.15,
+    "mask_ce_empty_weight": 0.25,
+    "prompt_consistency_weight": 0.1,
+    "mask_quality_weight": 0.1,
+    "cell_prompt_separation_weight": 0.1,
+    "nucleus_prob_object_weight": 0.25,
+    "cytoplasm_prob_object_weight": 0.25,
+    "prob_object_peak_weight": 0.25,
+    "mask_quality_rank_weight": 0.1,
+    "object_losses_min_area_from_gate": true,
+    "semantic_foreground_weight": 1.0,
+    "dist_polar_iou_weight": 1.0,
+    "prob_iou_aware": 1.0
+  },
+  "augmentation": {
+    "zoom_range": null,
+    "negative_prompt_prob": 0.1
+  },
+  "evaluation": {
+    "eval_dice_every": 40,
+    "min_eval_epoch": 40,
+    "save_every_n_epochs": 50
+  },
+  "gpu_config": {
+    "visible_devices": "0"
+  },
+  "output": {
+    "basedir": "runs"
+  }
+}

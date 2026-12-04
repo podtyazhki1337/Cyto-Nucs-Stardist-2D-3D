@@ -216,12 +216,17 @@ dropped or sparse in tile datasets, e.g. the synthetic data).
 
 ## Training
 
-Start from `config_cytonucs.json` (the options a user sets) or from a configuration of the paper in `configs/`, set
-`data.dataset_dir`, and run:
+Copy a template, set `experiment.name` and `data.dataset_dir` (and, in 3D, `model.anisotropy`), and run:
 
 ```bash
+cp config_cytonucs_2d.json my_config.json      # 2D; config_cytonucs.json for 3D volumes
 python train_cytonucs.py my_config.json
 ```
+
+The two templates are the final 2D and 3D recipes of the paper (`configs/helacytonuc_e7_clean.json`,
+`configs/p_all.json`) without their data-specific settings. [docs/CONFIGURATION.md](docs/CONFIGURATION.md) explains
+every option, what to change for your data (object scale, crop size, 3D anisotropy, GPU memory) and how a
+configuration is completed by the method settings and by the training data.
 
 The run folder `output.basedir/experiment.name` (e.g. `runs/my_run/`) holds:
 
@@ -273,11 +278,13 @@ for an inference variant).
 
 ## Configuration
 
-`config_cytonucs.json` lists the options a user sets. Everything else comes from the method (`METHOD_SETTINGS` in
-`cytonucs_config.py`: architecture, optimiser and learning-rate schedule, augmentation, mask assembly, calibration
-grids; the same in every run of the paper) or follows from the dimensionality (`NDIM_SETTINGS`). A configuration that
-still sets such a key keeps its value, with a notice where it differs; keys that no longer exist are ignored with a
-notice.
+The templates `config_cytonucs_2d.json` and `config_cytonucs.json` list the options a user sets. Everything else
+comes from the method (`METHOD_SETTINGS` in `cytonucs_config.py`: architecture, optimiser and learning-rate schedule,
+augmentation, mask assembly, calibration grids; the same in every run of the paper), follows from the dimensionality
+(`NDIM_SETTINGS`) or is read from the training data (levels, channels, partial annotation, images kept in memory). A
+configuration that still sets a method key keeps its value, with a notice where it differs; keys that no longer exist
+are ignored with a notice. The full reference is [docs/CONFIGURATION.md](docs/CONFIGURATION.md); the options changed
+most often:
 
 | Section | Option | Meaning |
 |---|---|---|
@@ -318,9 +325,16 @@ baselines of the paper (seed 0) are on Hugging Face:
 
 ## Reproducing the paper
 
+[docs/REPRODUCING.md](docs/REPRODUCING.md) goes from the public data to the numbers of the paper: environments, data
+(including the spheroid cross-validation folds), the order of the training runs with their time, the scoring command
+of every dataset, the baselines with their matched calibration, and the analyses.
+
 - `configs/` holds the configuration of every model reported in the paper; `configs/README.md` lists them with
   their data and role (final models, ablations, partial annotation, development of the recipe).
-- `paper/` holds the scripts that only the paper's analyses need; `paper/README.md` maps the tables to the scripts.
+- `paper/` holds the scripts that only the paper's analyses need; `paper/README.md` maps the analyses to the scripts.
+- Every model of the paper (seed 0) is on Hugging Face with its configuration and calibrated settings
+  ([CytoNucs](https://huggingface.co/Podtyazhki1337/cytonucs), [baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines)),
+  so the scores can be reproduced without training.
 
 ## Repository layout
 
@@ -332,7 +346,8 @@ score_predictions.py         the same scores for saved labels of any method
 evaluate_blocks.py           scores on whole held-out blocks of a spatially split 3D volume
 score_native_resolution.py   scores of a model trained on a downscaled copy, against the native annotation
 calibrate_inference.py       the 'auto' inference settings calibrated on val for given weights
-config_cytonucs.json         configuration template: the options a user sets
+config_cytonucs_2d.json      configuration template, 2D (the final 2D recipe of the paper)
+config_cytonucs.json         configuration template, 3D (the 3D recipe of the spheroid models)
 cytonucs_config.py           configuration loading and validation, ray sets and grids from the object geometry
 cytonucs_model.py            U-Net, StarDist heads, prompted refinement and full-resolution heads
 cytonucs_losses.py           losses and the StarDist targets
@@ -344,9 +359,11 @@ cytonucs_hierarchy.py        hierarchies of three or more levels
 cytonucs_postprocess.py, cytonucs_fine_mask.py, cytonucs_mask_quality.py, cytonucs_geometry.py,
 cytonucs_containment_helper.py, cytonucs_refinement_audit.py, cytonucs_runtime.py, cytonucs_data_settings.py,
 cytonucs_gpu_setup.py        helpers
-configs/                     configurations of the paper's models
+configs/                     configurations of the paper's models (configs/README.md)
+docs/                        CONFIGURATION.md (every option), REPRODUCING.md (step by step), figures
 baselines/                   StarDist, HydraStarDist, Cellpose, InstanSeg and nnU-Net on the same splits
-dataset_prep/                converters of public datasets, clean-up, splits, partial annotation, synthetic data
+dataset_prep/                converters of public datasets, clean-up, splits (and the spheroid CV folds), partial
+                             annotation, synthetic data
 paper/                       analyses of the paper (inference timing, operating points, semantic gate, ...)
 Dockerfile, docker/          the Docker image, its entry point (docker/cytonucs) and docker/run.sh
 ```

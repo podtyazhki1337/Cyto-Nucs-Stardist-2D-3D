@@ -41,4 +41,3 @@ python dataset_prep/synthetic/make_synthetic_from_stats.py --stats STATS/gt_stat
 variants (`hela_v1_drop_l2`, `hela_v1_drop_l3`, `hela_v1_sparse_l3`, `hela_v1_sparse_l2_l3`) are made from it with
 `../sparse_tiles.py` (train split only).
 
-Tests: `tests/test_synthetic_from_stats.py`.

@@ -2,7 +2,11 @@
 
 One file per trained model, as it was trained, without machine-specific paths. Each file expects its dataset under
 `data/` (relative to the folder you run from; see the dataset preparation in the main README) and writes its run to
-`runs/<experiment.name>/`. Seeds 1 and 2 of a recipe use the same file with `training.seed` 1 / 2.
+`runs/<experiment.name>/`. Seeds 1 and 2 of a recipe use the same file with `training.seed` 1 / 2 (and
+`experiment.name` `<name>_s1` / `<name>_s2`). For a new dataset, start from the templates `config_cytonucs_2d.json` /
+`config_cytonucs.json` at the repository root, which hold the 2D and 3D recipes of this folder; every option is
+explained in `docs/CONFIGURATION.md`, and `docs/REPRODUCING.md` gives the order of the runs, the scoring commands and
+the time per run.
 
 ```bash
 python train_cytonucs.py configs/helacytonuc_e7_clean.json
@@ -25,7 +29,8 @@ Spatially split 3D volumes (the HeLa spheroid) are scored on whole held-out bloc
 | `kits_e8` | `KiTS23/cytonucs_3x078_val16` | KiTS23, kidneys and masses |
 | `h3l_syn` | `Cytonucs_Synthetic/hela_v1` | synthetic data, three levels (nucleolus, nucleus, cell) |
 | `h3l_syn_2l` | `Cytonucs_Synthetic/hela_v1` | synthetic data, two levels |
-| `a1_syn_pre2` | `Cytonucs_Synthetic/hela_v1` | synthetic pretraining of `e_zaug` |
+| `a1_syn_pre2` | `Cytonucs_Synthetic/hela_v1` | synthetic pretraining of `e_zaug` (train it first: `e_zaug` starts from its epoch 40) |
+| `e_zaug_cv1`, `e_zaug_cv2`, `e_zaug_cv3` | `Cytonucs_Emese_Hela/cv/fold<N>/patches_split_hela_xy2` | `e_zaug` on folds 1-3 of the spheroid block cross-validation (`dataset_prep/hela_spheroid_cv/`; fold 0 is the paper's split) |
 
 ## Ablations
 
@@ -55,7 +60,10 @@ either in a copy of the model's configuration and score it as usual.
 | `syn_drop_l2` | `Cytonucs_Synthetic/hela_v1_drop_l2` | nuclei in 30 of the 60 training volumes |
 | `syn_sparse_l2_l3` | `Cytonucs_Synthetic/hela_v1_sparse_l2_l3` | nucleoli in 25 % of the nuclei, nuclei in 25 % of the cells |
 
-The synthetic variants are made with `dataset_prep/sparse_tiles.py` (train split only).
+The synthetic variants are made with `dataset_prep/sparse_tiles.py` (train split only). The paper's tables report
+`h3l_syn`, `h3l_syn_2l`, `syn_drop_l3_rerun`, `syn_sparse_l3`, `syn_drop_l2` and `syn_sparse_l2_l3` trained with the
+code of this repository (seeds 42, 1, 2); these retrainings use the files above unchanged and are on Hugging Face as
+`<name>_rerun` (seed 42). `syn_drop_l3_rerun` and `syn_drop_l3_nonest` (three seeds each) are the two arms of the nesting-loss ablation; `syn_drop_l3` is an earlier run of the same setting.
 
 ## Development of the recipe
 
