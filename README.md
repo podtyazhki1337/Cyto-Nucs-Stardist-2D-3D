@@ -116,8 +116,9 @@ filters) are calibrated on the validation set for the checkpoint metric, half li
 
 Figures of the paper (in preparation); [Evaluation](#evaluation) defines AP and linked JTPR.
 
-**2D microscopy.** AP against linked JTPR on TissueNet, HeLaCytoNuc and BBBC020, every method at its own settings and
-calibrated on validation for the same objective, and one annotated nucleus-cell pair per dataset.
+**2D microscopy.** AP against linked JTPR on TissueNet, HeLaCytoNuc, BBBC020 and an external HeLa Kyoto set (models
+trained on HeLaCytoNuc, applied frozen), every method at its own settings and calibrated on validation for the same
+objective, and one annotated nucleus-cell pair per dataset.
 
 ![Per-level accuracy and linked pair recovery in 2D microscopy](docs/figures/figure_3_2d_results.jpg)
 
@@ -173,6 +174,7 @@ dataset/
 | BBBC020 [12] | nucleus, cell (2D, DAPI + CD11b) | [Broad Bioimage Benchmark Collection](https://bbbc.broadinstitute.org/BBBC020) | `python dataset_prep/bbbc020_to_cytonucs.py --raw data/BBBC020/raw --output data/BBBC020/cytonucs_native --factor 1` |
 | KiTS23 [13] | mass (tumour or cyst), kidney (3D CT) | [KiTS23 repository](https://github.com/neheller/kits23) (CC BY-NC-SA 4.0) | `python dataset_prep/kits23_to_cytonucs.py --kits data/KiTS23/kits23 --output data/KiTS23/cytonucs_3x078`, then `python dataset_prep/subset_view.py --dataset data/KiTS23/cytonucs_3x078 --output data/KiTS23/cytonucs_3x078_val16 --keep val:16` |
 | HeLa-MRC-5 spheroid [15] | nucleus, cell (3D) | [figshare 10.6084/m9.figshare.24982227](https://doi.org/10.6084/m9.figshare.24982227) (Piccinini and Diosdi, 2024; GPL 3.0+): acquisition 012, the four source RGB stacks in `channels.zip`, the nuclear and whole-cell instance labels in `masks2.zip` (files ending in `ch00_mask.tif` and `ch03_mask.tif`) | `python dataset_prep/hela_spheroid_from_figshare.py --download data/Cytonucs_Emese_Hela/figshare --output data/Cytonucs_Emese_Hela` (downloads the record and merges the four stacks into one RGB volume), then the spatial split below |
+| HeLa Kyoto (external 2D test set) | nucleus, cell (2D; three experts' annotation) | [figshare 10.6084/m9.figshare.24982062](https://doi.org/10.6084/m9.figshare.24982062) (Hollandi et al., 2024; GPL 3.0+) | `python paper/external_hela_kyoto.py download --raw data/HeLaKyoto/raw`, then `prepare` (see [docs/REPRODUCING.md](docs/REPRODUCING.md#external-hela-kyoto-test-set)) |
 | Synthetic | nucleolus, nucleus, cell (3D) | [Hugging Face: Podtyazhki1337/cytonucs-synthetic](https://huggingface.co/datasets/Podtyazhki1337/cytonucs-synthetic) (with the partly annotated variants) | or generate with `dataset_prep/synthetic/` (see its README) |
 
 **HeLaCytoNuc clean-up.** The CellProfiler masks of part of the training and validation images miss most cells, and

@@ -169,6 +169,36 @@ python score_predictions.py --data data/HeLaCytoNuc/cytonucs_clean --predictions
 `paper/calibrate_objective_instanseg.py`. The trained baselines of the paper (seed 0) are on Hugging Face,
 [Podtyazhki1337/cytonucs-baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines).
 
+### External HeLa Kyoto test set
+
+The HeLaCytoNuc models are applied frozen to 10 HeLa Kyoto images annotated by three experts. Model weights and
+inference thresholds are those fixed on HeLaCytoNuc; one scale factor, derived from the experts' nuclear annotation
+(0.1292), is applied to the input of all methods.
+
+```bash
+python paper/external_hela_kyoto.py download --raw data/HeLaKyoto/raw          # 7 GB, MD5-checked
+python paper/external_hela_kyoto.py prepare --raw data/HeLaKyoto/raw --out data/HeLaKyoto \
+    --hela data/HeLaCytoNuc/cytonucs_clean                                  # writes scale.json, input_x0.1292/
+# CytoNucs, each seed
+python predict.py --config configs/helacytonuc_e7_clean.json --weights runs/helacytonuc_e7_clean/weights_best.weights.h5 \
+    --input data/HeLaKyoto/input_x0.1292/ext/images --output runs/external/cytonucs_s0/ext
+# a baseline at its own settings: its runner on a copy of its run folder (the predictions go into the copy)
+mkdir -p runs/external_own/cellpose && cp -r runs/cellpose/cp_helacytonuc_clean runs/external_own/cellpose/
+python baselines/cellpose/run_cellpose.py --data data/HeLaKyoto/input_x0.1292 --basedir runs/external_own/cellpose \
+    --name cp_helacytonuc_clean --cell-channels 1 3 --nucleus-channel 3 --predict-only --split ext
+# the same baseline at the matched-calibration thresholds
+python paper/external_hela_kyoto.py calibrate --runner cellpose --run runs/cellpose/cp_helacytonuc_clean \
+    --chosen runs/objective/helacytonuc_cellpose/chosen.json --out runs/external_cal/cellpose/cp_helacytonuc_clean
+# scores at native resolution against each expert, with the inter-expert ceiling; pair precision / F1
+python paper/external_hela_kyoto.py score --data data/HeLaKyoto --out runs/external/scores \
+    --method "CytoNucs=runs/external/cytonucs_s0,runs/external/cytonucs_s1,runs/external/cytonucs_s2" \
+    --method "Cellpose=runs/external_own/cellpose/cp_helacytonuc_clean/predictions,..."
+python paper/external_hela_kyoto.py pairs --data data/HeLaKyoto --out runs/external/pairs --method ...
+```
+
+The StarDist (`run_files.py --predictions DIR`), HydraStarDist (`run_hsd.py --predictions DIR`), InstanSeg and
+Cellpose-SAM runners are used the same way (`--split ext`, `--data data/HeLaKyoto/input_x0.1292`).
+
 ## 6. Analyses of the paper
 
 `paper/README.md` maps every further analysis to its script: matched-calibration operating points of joint and

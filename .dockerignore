@@ -2,6 +2,9 @@
 *
 !*.py
 !config_cytonucs.json
+!config_cytonucs_2d.json
+!docs/CONFIGURATION.md
+!docs/REPRODUCING.md
 !requirements.txt
 !README.md
 !LICENSE
@@ -11,6 +14,8 @@
 !paper/README.md
 !dataset_prep/*.py
 !dataset_prep/hela_spheroid_blocks.json
+!dataset_prep/hela_spheroid_cv/
+!dataset_prep/splits/
 !dataset_prep/synthetic/*.py
 !dataset_prep/synthetic/README.md
 !baselines/*.py
@@ -21,6 +26,10 @@
 !baselines/cellpose/run_cellpose.py
 !baselines/cellpose/run_cellpose3d.py
 !baselines/cellpose/run_cellpose3d_files.py
+!baselines/cellpose/run_cellpose_sam.py
+!baselines/cellpose/run_cellpose_sam3d.py
+!baselines/cellpose/run_cellpose_sam3d_files.py
+!baselines/cellpose/torchvision_stub/
 !baselines/instanseg/*.py
 !baselines/nnunet/*.py
 !docker/
