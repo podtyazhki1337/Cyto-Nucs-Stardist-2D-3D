@@ -265,7 +265,7 @@ def main():
         os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
     os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '3')
     # cuDNN autotuning stays on (TF_CUDNN_USE_AUTOTUNE=0 is faster on many ROI shapes): without it a convolution has
-    # no fallback that needs no scratch memory, and KiTS test volumes failed to allocate the scratch space.
+    # no fallback that needs no scratch memory, and large KiTS23 volumes failed to allocate the scratch space.
     memory_limit = args.memory_limit or int(os.environ.get('GPU_MEMORY_LIMIT_MB', 0) or 0) or None   # the queue's cap
     output = Path(args.output or str(args.weights) + f'.hierarchy_{args.split}.json')
     resume = str(output) + '.records.jsonl' if args.resume else None

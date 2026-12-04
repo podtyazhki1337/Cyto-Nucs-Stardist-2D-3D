@@ -90,8 +90,7 @@ NUCLEOLUS = dict(count_mean=1.0, count_max=3,      # 1 + Poisson(count_mean), at
 # the measured cell volumes and tissue density of the HeLa spheroid (whole cells 12.8k voxels against
 # 11.6k annotated, density 0.91 against 0.92, measured on 32 x 384 x 384 volumes)
 PROFILES = dict(hela=dict(shape=(32, 256, 256), substrate=False, cell_scale=0.75),
-                ea=dict(shape=(16, 256, 256), substrate=True),
-                hollandi=dict(shape=(512, 512), substrate=False, pooled=True))
+                ea=dict(shape=(16, 256, 256), substrate=True))
 PHI_FINE = 2 * np.pi * np.arange(512) / 512
 NUCLEUS_ZONE = 2                                   # px of its own cell around every nucleus (XY)
 ZONE = np.ones((1, 2 * NUCLEUS_ZONE + 1, 2 * NUCLEUS_ZONE + 1), bool)
@@ -979,7 +978,7 @@ def _update(look, real, synth, ndim):
     far_synth = np.mean([(a.get('haze') or [dict(mean=a['background']['mean'])])[-1]['mean'] for a in synth], 0)
     look.background = np.maximum(look.background + (far_real - far_synth), 0).astype(np.float32)
     # Noise by the background only: inside the cells the noise estimate also sees the fine texture.
-    # A background without noise (clipped at zero, as in the Hollandi images) gets none.
+    # A background without noise (clipped at zero) gets none.
     noise = lambda a: float(np.nanmean(a['background'].get('noise_sigma', [np.nan])))
     texture = lambda a: np.nanmean([a[c].get('texture_std', [np.nan]) for c in ('cytoplasm', 'nucleus')])
     if np.isfinite(noise(real)) and noise(real) < 0.05:

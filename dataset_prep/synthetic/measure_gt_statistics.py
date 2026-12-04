@@ -7,8 +7,6 @@ Measured on training data only:
             blocks that patches_split/split_manifest.json gives to 'train' are masked. No current
             split (patches_split_hela, patches_split_hela_xy2) holds EA.hy926, so its masked val and
             test blocks stay clean for an independent evaluation.
-  hollandi  an optional 2D source (RGB 2048 x 2048, two levels) without HOLLANDI_HELD_OUT; not used for
-            the synthetic data of the paper, which are drawn from the hela profile only.
 
 Per level: size, flatness, elongation, XY orientation, sphericity (circularity in 2D), solidity,
 the outline of every slice as a radial function r(phi) around the slice centroid with the power of
@@ -28,7 +26,7 @@ synthetic data with these numbers.
 
 Writes <output>/gt_statistics.json and <output>/gt_statistics_report.md.
 Usage:
-  python dataset_prep/synthetic/measure_gt_statistics.py --output DIR [--datasets hela ea hollandi] [--update]
+  python dataset_prep/synthetic/measure_gt_statistics.py --output DIR [--datasets hela ea] [--update]
 """
 import argparse
 import json
@@ -41,11 +39,9 @@ import tifffile
 from scipy import ndimage as ndi
 
 EMESE = Path('data/Cytonucs_Emese_Hela')
-HOLLANDI = Path('data/Cytonucs_Hollandi')
 HELA_REGIONS = EMESE / 'patches_split_hela_xy2' / 'train_regions'
 EA_MANIFEST = EMESE / 'patches_split' / 'split_manifest.json'
-HOLLANDI_HELD_OUT = ('Image0019.tiff', 'Image0036.tiff')
-HELA_SPACING_Z = 2.5          # Z step / XY pixel at half XY resolution (model.anisotropy of v5)
+HELA_SPACING_Z = 2.5          # Z step / XY pixel at half XY resolution (model.anisotropy of the spheroid models)
 
 K_RAYS = 64                   # rays of one slice outline
 N_MODES = 24                  # Fourier modes of log r(phi) kept: k = 0..N_MODES
@@ -119,21 +115,7 @@ def load_ea(factor=2, manifest=EA_MANIFEST, spacing_z=HELA_SPACING_Z):
                                                      for b in used], xy_downscale=factor)))
 
 
-def load_hollandi(root=HOLLANDI, held_out=HOLLANDI_HELD_OUT, factor=1):
-    from downscale_split import downscale_image, downscale_labels
-    for path in sorted((root / 'images').glob('*.tif*')):
-        if path.name in held_out:
-            continue
-        image = tifffile.imread(path)[None]
-        cells = tifffile.imread(root / 'cyto_masks' / path.name).astype(np.int32)[None]
-        nuclei = tifffile.imread(root / 'nuc_masks' / path.name).astype(np.int32)[None]
-        if factor > 1:
-            image, cells, nuclei = downscale_image(image, factor), downscale_labels(cells, factor), downscale_labels(nuclei, factor)
-        yield Volume(path.stem, image[..., :3], cells, nuclei, np.ones(cells.shape[1:], bool), 1.0, 2, False,
-                     info=dict(xy_downscale=factor))
-
-
-SOURCES = dict(hela=load_hela, ea=load_ea, hollandi=load_hollandi)
+SOURCES = dict(hela=load_hela, ea=load_ea)
 
 
 # --------------------------------------------------------------------------------- outlines
@@ -1060,10 +1042,10 @@ def _v(values, digits=1):
 
 
 ASSUMPTIONS = [
-    '- The files carry no voxel size. For HeLa at half XY resolution the Z step is 2.5 XY pixels (model.anisotropy of v5); '
+    '- The files carry no voxel size. For HeLa at half XY resolution the Z step is 2.5 XY pixels (model.anisotropy of the spheroid models); '
     'the same is assumed for EA.hy926 (after halving XY).',
     '- Nucleoli are annotated nowhere: their generator parameters are set by hand, not measured.',
-    '- A nucleus belongs to a cell by the assignments file (HeLa) or by the largest overlap (EA.hy926, Hollandi).',
+    '- A nucleus belongs to a cell by the assignments file (HeLa) or by the largest overlap (EA.hy926).',
     '- Blur: the width of the image edges relative to the GT boundaries; it includes annotation inaccuracy.',
     '- Noise: Immerkær estimate (3x3 kernel) by median, as a function of the local mean; uint8 quantisation is part of it.',
 ]
@@ -1071,9 +1053,8 @@ ASSUMPTIONS = [
 DESCRIPTIONS = dict(
     hela='HeLa spheroid at half XY resolution (patches_split_hela_xy2/train_regions), train blocks of regions.json only.',
     ea='EA.hy926, three volumes halved in XY; train blocks of patches_split/split_manifest.json only '
-       '(the val / test blocks are masked and can serve as an independent check).',
-    hollandi='Hollandi 2D, RGB 2048², without Image0019 and Image0036.')
-WINDOWS = dict(hela=(32, 256, 256), ea=(16, 256, 256), hollandi=(512, 512))
+       '(the val / test blocks are masked and can serve as an independent check).')
+WINDOWS = dict(hela=(32, 256, 256), ea=(16, 256, 256))
 
 
 def collect(volumes_by_dataset, windows=None, descriptions=None):
@@ -1091,7 +1072,6 @@ def collect(volumes_by_dataset, windows=None, descriptions=None):
             results.append(r)
         stats['sources'][ds] = dict(description=(descriptions or DESCRIPTIONS).get(ds, ds), volumes=[r['name'] for r in results],
                                     ndim=results[0]['ndim'], spacing_z=results[0]['spacing_z'], window=list(windows[ds]),
-                                    held_out=list(HOLLANDI_HELD_OUT) if ds == 'hollandi' else None,
                                     info=[r['info'] for r in results])
         stats['datasets'][ds] = summarize(results)
         stats['volumes'][ds] = results
