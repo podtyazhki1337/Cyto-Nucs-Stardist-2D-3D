@@ -116,8 +116,9 @@ filters) are calibrated on the validation set for the checkpoint metric, half li
 
 Figures of the paper (in preparation); [Evaluation](#evaluation) defines AP and linked JTPR.
 
-**2D microscopy.** AP against linked JTPR on TissueNet, HeLaCytoNuc and BBBC020, every method at its own settings and
-calibrated on validation for the same objective, and one annotated nucleus-cell pair per dataset.
+**2D microscopy.** AP against linked JTPR on TissueNet, HeLaCytoNuc, BBBC020 and an external HeLa Kyoto set (models
+trained on HeLaCytoNuc, applied frozen), every method at its own settings and calibrated on validation for the same
+objective, and one annotated nucleus-cell pair per dataset.
 
 ![Per-level accuracy and linked pair recovery in 2D microscopy](docs/figures/figure_3_2d_results.jpg)
 
@@ -173,6 +174,7 @@ dataset/
 | BBBC020 [12] | nucleus, cell (2D, DAPI + CD11b) | [Broad Bioimage Benchmark Collection](https://bbbc.broadinstitute.org/BBBC020) | `python dataset_prep/bbbc020_to_cytonucs.py --raw data/BBBC020/raw --output data/BBBC020/cytonucs_native --factor 1` |
 | KiTS23 [13] | mass (tumour or cyst), kidney (3D CT) | [KiTS23 repository](https://github.com/neheller/kits23) (CC BY-NC-SA 4.0) | `python dataset_prep/kits23_to_cytonucs.py --kits data/KiTS23/kits23 --output data/KiTS23/cytonucs_3x078`, then `python dataset_prep/subset_view.py --dataset data/KiTS23/cytonucs_3x078 --output data/KiTS23/cytonucs_3x078_val16 --keep val:16` |
 | HeLa-MRC-5 spheroid [15] | nucleus, cell (3D) | [figshare 10.6084/m9.figshare.24982227](https://doi.org/10.6084/m9.figshare.24982227) (Piccinini and Diosdi, 2024; GPL 3.0+): acquisition 012, the four source RGB stacks in `channels.zip`, the nuclear and whole-cell instance labels in `masks2.zip` (files ending in `ch00_mask.tif` and `ch03_mask.tif`) | `python dataset_prep/hela_spheroid_from_figshare.py --download data/Cytonucs_Emese_Hela/figshare --output data/Cytonucs_Emese_Hela` (downloads the record and merges the four stacks into one RGB volume), then the spatial split below |
+| HeLa Kyoto (external 2D test set) | nucleus, cell (2D; three experts' annotation) | [figshare 10.6084/m9.figshare.24982062](https://doi.org/10.6084/m9.figshare.24982062) (Hollandi et al., 2024; GPL 3.0+) | `python paper/external_hela_kyoto.py download --raw data/HeLaKyoto/raw`, then `prepare` (see [docs/REPRODUCING.md](docs/REPRODUCING.md#external-hela-kyoto-test-set)) |
 | Synthetic | nucleolus, nucleus, cell (3D) | [Hugging Face: Podtyazhki1337/cytonucs-synthetic](https://huggingface.co/datasets/Podtyazhki1337/cytonucs-synthetic) (with the partly annotated variants) | or generate with `dataset_prep/synthetic/` (see its README) |
 
 **HeLaCytoNuc clean-up.** The CellProfiler masks of part of the training and validation images miss most cells, and
@@ -216,12 +218,17 @@ dropped or sparse in tile datasets, e.g. the synthetic data).
 
 ## Training
 
-Start from `config_cytonucs.json` (the options a user sets) or from a configuration of the paper in `configs/`, set
-`data.dataset_dir`, and run:
+Copy a template, set `experiment.name` and `data.dataset_dir` (and, in 3D, `model.anisotropy`), and run:
 
 ```bash
+cp config_cytonucs_2d.json my_config.json      # 2D; config_cytonucs.json for 3D volumes
 python train_cytonucs.py my_config.json
 ```
+
+The two templates are the final 2D and 3D recipes of the paper (`configs/helacytonuc_e7_clean.json`,
+`configs/p_all.json`) without their data-specific settings. [docs/CONFIGURATION.md](docs/CONFIGURATION.md) explains
+every option, what to change for your data (object scale, crop size, 3D anisotropy, GPU memory) and how a
+configuration is completed by the method settings and by the training data.
 
 The run folder `output.basedir/experiment.name` (e.g. `runs/my_run/`) holds:
 
@@ -273,11 +280,13 @@ for an inference variant).
 
 ## Configuration
 
-`config_cytonucs.json` lists the options a user sets. Everything else comes from the method (`METHOD_SETTINGS` in
-`cytonucs_config.py`: architecture, optimiser and learning-rate schedule, augmentation, mask assembly, calibration
-grids; the same in every run of the paper) or follows from the dimensionality (`NDIM_SETTINGS`). A configuration that
-still sets such a key keeps its value, with a notice where it differs; keys that no longer exist are ignored with a
-notice.
+The templates `config_cytonucs_2d.json` and `config_cytonucs.json` list the options a user sets. Everything else
+comes from the method (`METHOD_SETTINGS` in `cytonucs_config.py`: architecture, optimiser and learning-rate schedule,
+augmentation, mask assembly, calibration grids; the same in every run of the paper), follows from the dimensionality
+(`NDIM_SETTINGS`) or is read from the training data (levels, channels, partial annotation, images kept in memory). A
+configuration that still sets a method key keeps its value, with a notice where it differs; keys that no longer exist
+are ignored with a notice. The full reference is [docs/CONFIGURATION.md](docs/CONFIGURATION.md); the options changed
+most often:
 
 | Section | Option | Meaning |
 |---|---|---|
@@ -318,9 +327,16 @@ baselines of the paper (seed 0) are on Hugging Face:
 
 ## Reproducing the paper
 
+[docs/REPRODUCING.md](docs/REPRODUCING.md) goes from the public data to the numbers of the paper: environments, data
+(including the spheroid cross-validation folds), the order of the training runs with their time, the scoring command
+of every dataset, the baselines with their matched calibration, and the analyses.
+
 - `configs/` holds the configuration of every model reported in the paper; `configs/README.md` lists them with
   their data and role (final models, ablations, partial annotation, development of the recipe).
-- `paper/` holds the scripts that only the paper's analyses need; `paper/README.md` maps the tables to the scripts.
+- `paper/` holds the scripts that only the paper's analyses need; `paper/README.md` maps the analyses to the scripts.
+- Every model of the paper (seed 0) is on Hugging Face with its configuration and calibrated settings
+  ([CytoNucs](https://huggingface.co/Podtyazhki1337/cytonucs), [baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines)),
+  so the scores can be reproduced without training.
 
 ## Repository layout
 
@@ -332,7 +348,8 @@ score_predictions.py         the same scores for saved labels of any method
 evaluate_blocks.py           scores on whole held-out blocks of a spatially split 3D volume
 score_native_resolution.py   scores of a model trained on a downscaled copy, against the native annotation
 calibrate_inference.py       the 'auto' inference settings calibrated on val for given weights
-config_cytonucs.json         configuration template: the options a user sets
+config_cytonucs_2d.json      configuration template, 2D (the final 2D recipe of the paper)
+config_cytonucs.json         configuration template, 3D (the 3D recipe of the spheroid models)
 cytonucs_config.py           configuration loading and validation, ray sets and grids from the object geometry
 cytonucs_model.py            U-Net, StarDist heads, prompted refinement and full-resolution heads
 cytonucs_losses.py           losses and the StarDist targets
@@ -344,9 +361,11 @@ cytonucs_hierarchy.py        hierarchies of three or more levels
 cytonucs_postprocess.py, cytonucs_fine_mask.py, cytonucs_mask_quality.py, cytonucs_geometry.py,
 cytonucs_containment_helper.py, cytonucs_refinement_audit.py, cytonucs_runtime.py, cytonucs_data_settings.py,
 cytonucs_gpu_setup.py        helpers
-configs/                     configurations of the paper's models
+configs/                     configurations of the paper's models (configs/README.md)
+docs/                        CONFIGURATION.md (every option), REPRODUCING.md (step by step), figures
 baselines/                   StarDist, HydraStarDist, Cellpose, InstanSeg and nnU-Net on the same splits
-dataset_prep/                converters of public datasets, clean-up, splits, partial annotation, synthetic data
+dataset_prep/                converters of public datasets, clean-up, splits (and the spheroid CV folds), partial
+                             annotation, synthetic data
 paper/                       analyses of the paper (inference timing, operating points, semantic gate, ...)
 Dockerfile, docker/          the Docker image, its entry point (docker/cytonucs) and docker/run.sh
 ```

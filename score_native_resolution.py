@@ -1,12 +1,13 @@
 """AP and JTPR of a checkpoint trained on a copy of the dataset at lower XY resolution
-(dataset_prep/downscale_split.py, preset v5), against the ORIGINAL annotation: the val / test tiles
-of the downscaled copy are predicted, the predicted labels are enlarged by the factor in Y and X and
-matched with the native masks. These numbers compare with runs trained at native resolution
-(v4, StarDist); the full validation during training scores against the downscaled masks.
+(dataset_prep/downscale_split.py, e.g. the spheroid models at half XY resolution), against the ORIGINAL annotation:
+the val / test tiles of the downscaled copy are predicted, the predicted labels are enlarged by the factor in Y and X
+and matched with the native masks. These numbers compare with runs trained at native resolution; the full validation
+during training scores against the downscaled masks. Whole held-out blocks of a spatially split volume are scored
+with evaluate_blocks.py, which does the same enlargement.
 
 Usage:
-  python score_native_resolution.py --config config_cytonucs_v5.json \
-      --weights models/cytonucs_emese_HK_3_training_v5/weights_best.weights.h5 [--splits val test] [--gpu 0]
+  python score_native_resolution.py --config configs/p_all.json \
+      --weights runs/p_all/weights_best.weights.h5 [--splits val test] [--gpu 0]
 The downscaled dataset is data.dataset_dir of the config; the native dataset and the factor are read
 from its split_manifest.json ('downscaled_from', 'xy_downscale'), unless --native is given.
 Writes <weights>.native_scores.json. Quality gates and mask thresholds are those saved with the weights,

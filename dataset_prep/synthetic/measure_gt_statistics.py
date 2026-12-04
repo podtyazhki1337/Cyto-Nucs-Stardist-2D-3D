@@ -7,8 +7,8 @@ Measured on training data only:
             blocks that patches_split/split_manifest.json gives to 'train' are masked. No current
             split (patches_split_hela, patches_split_hela_xy2) holds EA.hy926, so its masked val and
             test blocks stay clean for an independent evaluation.
-  hollandi  the 2D set (RGB 2048 x 2048, two levels) without HOLLANDI_HELD_OUT, the validation
-            images of the StarDist 2D runs in models/cytonucs_hollandi*_stardist_2d.
+  hollandi  an optional 2D source (RGB 2048 x 2048, two levels) without HOLLANDI_HELD_OUT; not used for
+            the synthetic data of the paper, which are drawn from the hela profile only.
 
 Per level: size, flatness, elongation, XY orientation, sphericity (circularity in 2D), solidity,
 the outline of every slice as a radial function r(phi) around the slice centroid with the power of

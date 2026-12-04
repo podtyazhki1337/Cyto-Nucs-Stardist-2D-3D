@@ -9,12 +9,15 @@
 !/requirements.txt
 !/*.py
 !/config_cytonucs.json
+!/config_cytonucs_2d.json
 !/Dockerfile
 !/.dockerignore
 !/docker/
 !/docs/
 /docs/*
 !/docs/figures/
+!/docs/CONFIGURATION.md
+!/docs/REPRODUCING.md
 /overfit.py
 /paper_queue.py
 /run_inference.py
@@ -33,6 +36,7 @@
 /dataset_prep/*
 !/dataset_prep/*.py
 !/dataset_prep/hela_spheroid_blocks.json
+!/dataset_prep/hela_spheroid_cv/
 !/dataset_prep/splits/
 /dataset_prep/splits/*
 !/dataset_prep/splits/*.json

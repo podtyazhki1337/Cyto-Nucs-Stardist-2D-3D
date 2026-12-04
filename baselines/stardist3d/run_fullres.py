@@ -42,6 +42,9 @@ parser.add_argument('--margin', type=int, default=192)
 parser.add_argument('--output', help='score file (default: <basedir>/blocks_<nucleus model>_<cytoplasm model>.json)')
 parser.add_argument('--save', help='--score: folder for the GT and predicted labels of every block (names as evaluate_blocks.py --save)')
 parser.add_argument('--patch', type=int, nargs=3, default=[16, 320, 320], help='training patch ZYX (160 for half resolution)')
+parser.add_argument('--unet-filter-base', type=int, default=32,
+                    help='U-Net width: filters of the first level (64 gives 16.8 M parameters per level, the capacity control of the paper)')
+parser.add_argument('--seed', type=int, default=42, help='training seed (the paper: 42, 1, 2)')
 parser.add_argument('--grid', type=int, nargs=3, default=[1, 4, 4], help='StarDist grid ZYX ((1, 2, 2) for half resolution)')
 parser.add_argument('--backbone', default='resnet', choices=('resnet', 'unet'),
                     help='resnet: the 3d-oids recipe (field of view 17x49x49 px); unet: depth 3, pool (2,2,2) (32x128x128 px)')
@@ -82,7 +85,7 @@ from evaluate_blocks import block_windows, objects_in_block
 
 for device in tf.config.list_physical_devices('GPU'):
     tf.config.experimental.set_memory_growth(device, True)
-SEED = 42
+SEED = args.seed
 np.random.seed(SEED); tf.random.set_seed(SEED)
 PATCH = tuple(args.patch)
 GRID = tuple(args.grid)
@@ -196,7 +199,7 @@ def train():
     backbone = (dict(backbone='resnet', resnet_n_blocks=4, resnet_kernel_size=(3, 3, 3), resnet_kernel_init='he_normal',
                      resnet_n_filter_base=32, resnet_n_conv_per_block=3, resnet_activation='relu', resnet_batch_norm=False,
                      net_conv_after_resnet=128) if args.backbone == 'resnet' else
-                dict(backbone='unet', unet_n_depth=3, unet_kernel_size=(3, 3, 3), unet_n_filter_base=32, unet_pool=(2, 2, 2),
+                dict(backbone='unet', unet_n_depth=3, unet_kernel_size=(3, 3, 3), unet_n_filter_base=args.unet_filter_base, unet_pool=(2, 2, 2),
                      net_conv_after_unet=128))
     conf = Config3D(
         axes='ZYXC', rays=Rays_GoldenSpiral(96, anisotropy=anisotropy), grid=GRID, anisotropy=anisotropy,

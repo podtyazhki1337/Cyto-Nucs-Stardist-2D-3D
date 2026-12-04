@@ -159,8 +159,8 @@ class CytoNucsConfig:
     - Per-head ray sets and grids, derived canonically from object extents
     """
 
-    # Public fixes_v1 settings: canonical JSON section and effective default.
-    # Keep config_cytonucs.json in sync.
+    # Defaults of keys that a configuration and METHOD_SETTINGS both leave out (the Python constructor's
+    # defaults); the templates config_cytonucs*.json set every key whose value matters for a new run.
     # The network has two roles for nested objects: the inner one ('nucleus') and the outer one
     # ('cytoplasm'). model.levels names the object levels of a run, inner first; each takes a role
     # (level_roles) and its masks are read from '<level>_masks'. Three or more levels are a chain
