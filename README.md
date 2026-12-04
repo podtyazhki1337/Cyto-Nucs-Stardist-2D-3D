@@ -339,9 +339,7 @@ of every dataset, the baselines with their matched calibration, and the analyses
 - Released checkpoints (seed 0) are on Hugging Face with their configuration and calibrated settings
   ([CytoNucs](https://huggingface.co/Podtyazhki1337/cytonucs), [baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines)).
   Released checkpoints reproduce the individual runs listed in the model card. Tables reporting mean ± SD require
-  all three training seeds. Not released: the spheroid cross-validation folds (`e_zaug_cv1`-`3`), the
-  full-resolution spheroid model (`cyto_fullres`) and the synthetic pretraining stage (`a1_syn_pre2`); train them
-  with their configurations.
+  all three training seeds.
 
 ## Repository layout
 

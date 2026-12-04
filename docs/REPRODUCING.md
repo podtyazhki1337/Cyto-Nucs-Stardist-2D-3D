@@ -86,6 +86,13 @@ The paper reports these synthetic configurations trained with the code of this r
 of these runs carry the suffix `_rerun` (same configuration, seed 42). `configs/README.md` lists all configurations,
 including the development of the recipe.
 
+The synthetic pretraining can be downloaded instead of trained: this puts its epoch 40 and its geometry where `e_zaug`,
+`e_zaug_cv1`-`3` and the single-level spheroid models look for them (`training.init_weights`).
+
+```bash
+hf download Podtyazhki1337/cytonucs --include "a1_syn_pre2/*" --local-dir runs
+```
+
 ## 4. Score the CytoNucs models
 
 **2D test splits** (per-image records, AP, linked JTPR, the reasons of missed pairs, the HydraStarDist-paper metrics):
@@ -225,8 +232,7 @@ another layout. Rows whose score files are missing are skipped.
 
 Released checkpoints (seed 0 of each recipe) are on Hugging Face with the configuration they were trained with and
 their calibrated inference settings. Released checkpoints reproduce the individual runs listed in the model card.
-Tables reporting mean ± SD require all three training seeds. Not released: `e_zaug_cv1`-`3`, `cyto_fullres` and
-`a1_syn_pre2` (train them with their configurations).
+Tables reporting mean ± SD require all three training seeds.
 
 ```bash
 hf download Podtyazhki1337/cytonucs --include "helacytonuc_e7_clean/*" --local-dir models
