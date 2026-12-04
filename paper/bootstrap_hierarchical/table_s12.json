@@ -1,0 +1,388 @@
+{
+ "about": "Score files of every row, relative to --root ({s}: seed suffix \"\", _s1, _s2; {split}: split). \"made_by\" says how each file is made; it is not read by the script.",
+ "seed": 20261127,
+ "analyses": [
+  {
+   "dataset": "helacytonuc",
+   "split": "test",
+   "reference": {
+    "label": "CytoNucs (Table 2)",
+    "files": [
+     "cytonucs/helacytonuc_e7_clean{s}/hierarchy_{split}.json"
+    ],
+    "key": null,
+    "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+   },
+   "comparisons": [
+    {
+     "label": "StarDist E7 budget",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_stardist{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method stardist --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "HydraStarDist",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_hsd{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method hsd --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "Cellpose fine-tuned",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_cellpose{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cellpose --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "InstanSeg",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_instanseg{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method instanseg --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    }
+   ],
+   "ablations": [
+    {
+     "label": "without the mask branch",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean_nomask{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean_nomask.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "one prompt per crop (K = 1)",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean_k1{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean_k1.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "without the nesting losses",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean_nonest{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean_nonest.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "cells only from their own proposals",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean{s}/hierarchy_{split}_ownparents.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>, with inference.outer_from_inner_prompts false"
+    },
+    {
+     "label": "cells only from nucleus prompts",
+     "files": [
+      "analysis/nucprompts/helacytonuc_e7_clean{s}/nucprompts/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>, with inference.outer_own_prompts false"
+    },
+    {
+     "label": "separate networks, recalibrated (C1)",
+     "files": [
+      "analysis/single_level_recal/helacytonuc{s}/paired_pairrecal.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/recal_single_level_pairs.py (cache, search, configs) on the nuc_only / cells_only networks, score_hierarchy.py --predictions with the .pairrecal.json configs, then score_predictions.py on the two label folders --output <this file> (one key per split)"
+    }
+   ]
+  },
+  {
+   "dataset": "helacytonuc",
+   "split": "test_cellprofiler",
+   "reference": {
+    "label": "CytoNucs (Table 2)",
+    "files": [
+     "cytonucs/helacytonuc_e7_clean{s}/hierarchy_{split}.json"
+    ],
+    "key": null,
+    "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+   },
+   "comparisons": [
+    {
+     "label": "StarDist E7 budget",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_stardist{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method stardist --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "HydraStarDist",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_hsd{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method hsd --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "Cellpose fine-tuned",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_cellpose{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cellpose --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "InstanSeg",
+     "files": [
+      "analysis/objective_calibration/helacytonuc_instanseg{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method instanseg --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    }
+   ],
+   "ablations": [
+    {
+     "label": "without the mask branch",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean_nomask{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean_nomask.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "one prompt per crop (K = 1)",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean_k1{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean_k1.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "without the nesting losses",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean_nonest{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean_nonest.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "cells only from their own proposals",
+     "files": [
+      "cytonucs/helacytonuc_e7_clean{s}/hierarchy_{split}_ownparents.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>, with inference.outer_from_inner_prompts false"
+    },
+    {
+     "label": "cells only from nucleus prompts",
+     "files": [
+      "analysis/nucprompts/helacytonuc_e7_clean{s}/nucprompts/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/helacytonuc_e7_clean.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>, with inference.outer_own_prompts false"
+    },
+    {
+     "label": "separate networks, recalibrated (C1)",
+     "files": [
+      "analysis/single_level_recal/helacytonuc{s}/paired_pairrecal.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/recal_single_level_pairs.py (cache, search, configs) on the nuc_only / cells_only networks, score_hierarchy.py --predictions with the .pairrecal.json configs, then score_predictions.py on the two label folders --output <this file> (one key per split)"
+    }
+   ]
+  },
+  {
+   "dataset": "tissuenet",
+   "split": "test",
+   "clusters": {
+    "files": [
+     "data/TissueNet/cytonucs/tissuenet_val_all.json",
+     "data/TissueNet/cytonucs/tissuenet.json"
+    ],
+    "key": "experiment",
+    "unit": "experiments"
+   },
+   "reference": {
+    "label": "CytoNucs (Table 2)",
+    "files": [
+     "cytonucs/tissuenet_e7_b32{s}/hierarchy_{split}.json"
+    ],
+    "key": null,
+    "made_by": "score_hierarchy.py --config configs/tissuenet_e7_b32.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+   },
+   "comparisons": [
+    {
+     "label": "StarDist E7 budget",
+     "files": [
+      "analysis/objective_calibration/tissuenet_stardist{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method stardist --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "HydraStarDist",
+     "files": [
+      "analysis/objective_calibration/tissuenet_hsd{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method hsd --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "Cellpose fine-tuned",
+     "files": [
+      "analysis/objective_calibration/tissuenet_cellpose{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cellpose --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "InstanSeg",
+     "files": [
+      "analysis/objective_calibration/tissuenet_instanseg{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method instanseg --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    }
+   ],
+   "ablations": [
+    {
+     "label": "without the nesting losses",
+     "files": [
+      "cytonucs/tissuenet_e7_b32_nonest{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/tissuenet_e7_b32_nonest.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "separate networks, recalibrated (C1)",
+     "files": [
+      "analysis/single_level_recal/tissuenet{s}/paired_pairrecal.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/recal_single_level_pairs.py (cache, search, configs) on the nuc_only / cells_only networks, score_hierarchy.py --predictions with the .pairrecal.json configs, then score_predictions.py on the two label folders --output <this file> (one key per split)"
+    }
+   ]
+  },
+  {
+   "dataset": "tissuenet",
+   "split": "holdout",
+   "clusters": {
+    "files": [
+     "data/TissueNet/cytonucs/tissuenet_val_all.json",
+     "data/TissueNet/cytonucs/tissuenet.json"
+    ],
+    "key": "experiment",
+    "unit": "experiments"
+   },
+   "reference": {
+    "label": "CytoNucs (Table 2)",
+    "files": [
+     "cytonucs/tissuenet_e7_b32{s}/hierarchy_{split}.json"
+    ],
+    "key": null,
+    "made_by": "score_hierarchy.py --config configs/tissuenet_e7_b32.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+   },
+   "comparisons": [
+    {
+     "label": "StarDist E7 budget",
+     "files": [
+      "analysis/objective_calibration/tissuenet_stardist{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method stardist --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "HydraStarDist",
+     "files": [
+      "analysis/objective_calibration/tissuenet_hsd{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method hsd --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "Cellpose fine-tuned",
+     "files": [
+      "analysis/objective_calibration/tissuenet_cellpose{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cellpose --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "InstanSeg",
+     "files": [
+      "analysis/objective_calibration/tissuenet_instanseg{s}/scores.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method instanseg --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    }
+   ],
+   "ablations": [
+    {
+     "label": "without the nesting losses",
+     "files": [
+      "cytonucs/tissuenet_e7_b32_nonest{s}/hierarchy_{split}.json"
+     ],
+     "key": null,
+     "made_by": "score_hierarchy.py --config configs/tissuenet_e7_b32_nonest.json (seed {s}: see docs/REPRODUCING.md) --split {split} --output <this file>"
+    },
+    {
+     "label": "separate networks, recalibrated (C1)",
+     "files": [
+      "analysis/single_level_recal/tissuenet{s}/paired_pairrecal.json"
+     ],
+     "key": "{split}",
+     "made_by": "paper/recal_single_level_pairs.py (cache, search, configs) on the nuc_only / cells_only networks, score_hierarchy.py --predictions with the .pairrecal.json configs, then score_predictions.py on the two label folders --output <this file> (one key per split)"
+    }
+   ]
+  },
+  {
+   "dataset": "bbbc020",
+   "split": "test",
+   "reference": {
+    "label": "CytoNucs (Table 2)",
+    "files": [
+     "cytonucs/bbbc020_e7{s}/hierarchy_test_recal.json"
+    ],
+    "key": null,
+    "made_by": "score_hierarchy.py with the validation-calibrated settings of bbbc020_e7 (docs/REPRODUCING.md, BBBC020) --split test --output <this file>"
+   },
+   "comparisons": [
+    {
+     "label": "StarDist E7 budget",
+     "files": [
+      "analysis/objective_calibration/bbbc020_stardist{s}/scores.json"
+     ],
+     "key": "test",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method stardist --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "HydraStarDist",
+     "files": [
+      "analysis/objective_calibration/bbbc020_hsd{s}/scores.json"
+     ],
+     "key": "test",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method hsd --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "Cellpose fine-tuned",
+     "files": [
+      "analysis/objective_calibration/bbbc020_cellpose{s}/scores.json"
+     ],
+     "key": "test",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cellpose --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    },
+    {
+     "label": "InstanSeg",
+     "files": [
+      "analysis/objective_calibration/bbbc020_instanseg{s}/scores.json"
+     ],
+     "key": "test",
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method instanseg --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+    }
+   ]
+  }
+ ]
+}

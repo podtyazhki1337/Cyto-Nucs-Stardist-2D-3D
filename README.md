@@ -94,8 +94,10 @@ CytoNucs keeps StarDist [1, 2] at its core and adds a promptable mask refinement
    promptable segmentation models do with a point prompt [3]. A full-resolution head sharpens the mask and a
    quality head scores it. The mask is not limited to a star-convex shape.
 3. **Nesting.** A nucleus prompt yields the nucleus and the cell that contains it; cell prompts find the remaining
-   cells. Masks are written in order of quality, a child stays inside its parent, and the prompt that found a child
-   also gives its link to the parent.
+   cells. The masks of each level are written in order of predicted quality. Each child is then linked to the parent
+   that holds the largest share of its mask, if that share is at least 10% (`pair_min_overlap`); otherwise the masks
+   predicted from the same prompt give the link when they match the written masks. A child without either stays
+   unassigned: no link to the nearest parent is forced.
 4. **Hierarchies.** Three or more levels run as a chain of adjacent pairs through the same network.
 
 Training adds to the StarDist losses (probability BCE, ray MAE):
@@ -212,7 +214,7 @@ tiles differ slightly: a few almost empty tiles are kept at random, and the augm
 random generator of the paper's run also served in-house volumes. They enter only the geometry measured at the start
 of training and the train-side metric.
 
-**Partial annotation variants** (paper, Tables 6 and 7): `dataset_prep/sparse_annotation.py` (nuclei in k cells),
+**Partial annotation variants** (paper, Tables 5 and 6): `dataset_prep/sparse_annotation.py` (nuclei in k cells),
 `dataset_prep/hide_level_by_blocks.py` (each level in different blocks), `dataset_prep/sparse_tiles.py` (levels
 dropped or sparse in tile datasets, e.g. the synthetic data).
 
@@ -322,7 +324,7 @@ metrics). Changes to third-party code are marked in the code.
 | nnU-Net v2 [14] (KiTS23) | `baselines/nnunet/prepare_kits.py`, `to_instances.py` | `pip install nnunetv2` (2.6.4 tested) |
 
 Each script prints its usage with `--help`; predictions go to `runs/<method>/<name>/predictions` by default. The trained
-baselines of the paper (seed 0) are on Hugging Face:
+baselines of the paper (seed 0) are on Hugging Face, listed in the model card:
 [Podtyazhki1337/cytonucs-baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines).
 
 ## Reproducing the paper
@@ -334,9 +336,12 @@ of every dataset, the baselines with their matched calibration, and the analyses
 - `configs/` holds the configuration of every model reported in the paper; `configs/README.md` lists them with
   their data and role (final models, ablations, partial annotation, development of the recipe).
 - `paper/` holds the scripts that only the paper's analyses need; `paper/README.md` maps the analyses to the scripts.
-- Every model of the paper (seed 0) is on Hugging Face with its configuration and calibrated settings
-  ([CytoNucs](https://huggingface.co/Podtyazhki1337/cytonucs), [baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines)),
-  so the scores can be reproduced without training.
+- Released checkpoints (seed 0) are on Hugging Face with their configuration and calibrated settings
+  ([CytoNucs](https://huggingface.co/Podtyazhki1337/cytonucs), [baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines)).
+  Released checkpoints reproduce the individual runs listed in the model card. Tables reporting mean ± SD require
+  all three training seeds. Not released: the spheroid cross-validation folds (`e_zaug_cv1`-`3`), the
+  full-resolution spheroid model (`cyto_fullres`) and the synthetic pretraining stage (`a1_syn_pre2`); train them
+  with their configurations.
 
 ## Repository layout
 

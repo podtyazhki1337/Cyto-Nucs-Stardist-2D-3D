@@ -31,6 +31,7 @@
 /paper/*
 !/paper/*.py
 !/paper/README.md
+!/paper/bootstrap_hierarchical/
 
 !/dataset_prep/
 /dataset_prep/*

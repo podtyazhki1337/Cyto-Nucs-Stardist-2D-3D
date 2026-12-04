@@ -71,16 +71,16 @@ scoring. A stopped run continues with `training.resume_from_checkpoint` set to i
 and change `training.seed` to 1 / 2, `experiment.name` to `<name>_s1` / `<name>_s2` and `inference.checkpoint_path`
 accordingly. With partial annotation, seed N also uses the annotation draw N (`data.dataset_dir` ending in `_s1`, `_s2`).
 
-| Paper item | Configurations | Time per run (RTX A5000) |
+| Paper item | Configurations | Training time per run (RTX A5000, sum of the epoch times) |
 |---|---|---|
-| 2D comparison (Figure 3) | `tissuenet_e7_b32`, `helacytonuc_e7_clean`, `bbbc020_e7` | 16-19 h |
-| Spheroid (Figure 4) | `a1_syn_pre2` first (synthetic pretraining, 40 epochs), then `e_zaug` | 2 h + 18 h |
-| Spheroid from scratch, full resolution | `p_all`, `cyto_fullres` | 6 h; full resolution longer |
+| 2D comparison (Figure 3) | `tissuenet_e7_b32`, `helacytonuc_e7_clean`, `bbbc020_e7` | 16-18 h |
+| Spheroid (Figure 4) | `a1_syn_pre2` first (synthetic pretraining, 40 epochs), then `e_zaug` | 2 h + 22 h |
+| Spheroid from scratch, full resolution | `p_all`, `cyto_fullres` | 5.5 h; 24 h |
 | Spheroid cross-validation | `e_zaug_cv1`, `e_zaug_cv2`, `e_zaug_cv3` (after `a1_syn_pre2`) | 17 h each |
-| KiTS23 (Figure 4) | `kits_e8` | 19 h |
+| KiTS23 (Figure 4) | `kits_e8` | 44 h (600 epochs) |
 | Three levels, synthetic (Figure 5) | `h3l_syn`, `syn_drop_l3_rerun`, `syn_sparse_l3`, `syn_drop_l2`, `syn_sparse_l2_l3`, `h3l_syn_2l` | 3-6 h |
 | Partial annotation, spheroid (Figure 5) | `p_all`, `p_k50_s0`, `p_k20_s0`, `p_k5_s0`, `p_two`, `p_cells_only` | 3-6 h |
-| Ablations, separate networks (Figure 6) | `helacytonuc_e7_clean_{nomask,k1,nonest,nuc_only,cells_only}`, `tissuenet_e7_b32_{nonest,nuc_only,cells_only}`, `e_zaug_{nuc_only,cells_only}` | as their base model |
+| Ablations, separate networks (Figure 6) | `helacytonuc_e7_clean_{nomask,k1,nonest,nuc_only,cells_only}`, `tissuenet_e7_b32_{nonest,nuc_only,cells_only}`, `e_zaug_{nuc_only,cells_only}` | 9-20 h (2D); 11 h (3D) |
 
 The paper reports these synthetic configurations trained with the code of this repository; the Hugging Face folders
 of these runs carry the suffix `_rerun` (same configuration, seed 42). `configs/README.md` lists all configurations,
@@ -205,10 +205,28 @@ Cellpose-SAM runners are used the same way (`--split ext`, `--data data/HeLaKyot
 separate networks, bootstrap intervals, pair precision / F1 and the states of the annotated pairs, the nucleus / cell
 readouts, the nesting statistics of the datasets, inference time and memory, KiTS23 gates and nesting.
 
+The hierarchical bootstrap of the Supplement (Table S12) resamples the test images (TissueNet: whole experiments) and
+the three training seeds of every method; it reads only the score files:
+
+```bash
+mkdir -p paper_runs/analysis && ln -s ../runs paper_runs/cytonucs     # the layout of the specs, see below
+python paper/bootstrap_hierarchical.py --spec paper/bootstrap_hierarchical/table_s12.json \
+    --root paper_runs --output paper_runs/analysis/bootstrap_hierarchical
+python paper/bootstrap_hierarchical.py --spec paper/bootstrap_hierarchical/table_s12_cellpose_sam.json \
+    --root paper_runs --output paper_runs/analysis/bootstrap_hierarchical_cpsam
+```
+
+The specs list every score file relative to `--root`: `cytonucs/<run>/` holds the CytoNucs runs (the `output.basedir`
+of their configurations, `runs` by default), `analysis/...` the `--out` folders of `paper/calibrate_objective.py` and
+`paper/recal_single_level_pairs.py`; the `made_by` field of each row says how its file is made. Edit the paths for
+another layout. Rows whose score files are missing are skipped.
+
 ## 7. Shortcut: the released models
 
-Every model of the paper (seed 0 of each recipe) is on Hugging Face with the configuration it was trained with and
-its calibrated inference settings, so the scores can be reproduced without training:
+Released checkpoints (seed 0 of each recipe) are on Hugging Face with the configuration they were trained with and
+their calibrated inference settings. Released checkpoints reproduce the individual runs listed in the model card.
+Tables reporting mean ± SD require all three training seeds. Not released: `e_zaug_cv1`-`3`, `cyto_fullres` and
+`a1_syn_pre2` (train them with their configurations).
 
 ```bash
 hf download Podtyazhki1337/cytonucs --include "helacytonuc_e7_clean/*" --local-dir models
