@@ -95,7 +95,7 @@ CytoNucs keeps StarDist [1, 2] at its core and adds a promptable mask refinement
    quality head scores it. The mask is not limited to a star-convex shape.
 3. **Nesting.** A nucleus prompt yields the nucleus and the cell that contains it; cell prompts find the remaining
    cells. The masks of each level are written in order of predicted quality. Each child is then linked to the parent
-   that holds the largest share of its mask, if that share is at least 10% (`pair_min_overlap`); otherwise the masks
+   that holds the largest share of its mask, if that share is at least 10 % (`pair_min_overlap`); otherwise the masks
    predicted from the same prompt give the link when they match the written masks. A child without either stays
    unassigned: no link to the nearest parent is forced.
 4. **Hierarchies.** Three or more levels run as a chain of adjacent pairs through the same network.

@@ -55,9 +55,9 @@ model configurations); only the experiment name, the data folder and the data-sp
 deformation 5 / 10, containment margin 1, assignment distance 25, 3 training volumes in the full validation, border 1),
 so it prints one notice line listing them; that is expected.
 
-Training times on one NVIDIA RTX A5000 (24 GB), including the validation during training and the calibration at
-its end: 16-19 h for the 2D recipe (400 epochs), about 6 h for the 3D recipe (200 epochs), about 18 h for 1000 epochs
-in 3D.
+Training times on one NVIDIA RTX A5000 (24 GB), sum of the epoch times: 16-18 h for the 2D recipe (400 epochs),
+about 5.5 h for the 3D recipe (200 epochs), 17-22 h for 1000 epochs in 3D (`e_zaug` and its cross-validation folds).
+[REPRODUCING.md](REPRODUCING.md#3-train-the-cytonucs-models) gives the time of every run.
 
 ## What to set for your data
 

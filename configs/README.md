@@ -60,10 +60,15 @@ either in a copy of the model's configuration and score it as usual.
 | `syn_drop_l2` | `Cytonucs_Synthetic/hela_v1_drop_l2` | nuclei in 30 of the 60 training volumes |
 | `syn_sparse_l2_l3` | `Cytonucs_Synthetic/hela_v1_sparse_l2_l3` | nucleoli in 25 % of the nuclei, nuclei in 25 % of the cells |
 
-The synthetic variants are made with `dataset_prep/sparse_tiles.py` (train split only). The paper's tables report
-`h3l_syn`, `h3l_syn_2l`, `syn_drop_l3_rerun`, `syn_sparse_l3`, `syn_drop_l2` and `syn_sparse_l2_l3` trained with the
-code of this repository (seeds 42, 1, 2); these retrainings use the files above unchanged and are on Hugging Face as
-`<name>_rerun` (seed 42). `syn_drop_l3_rerun` and `syn_drop_l3_nonest` (three seeds each) are the two arms of the nesting-loss ablation; `syn_drop_l3` is an earlier run of the same setting.
+The synthetic variants are made with `dataset_prep/sparse_tiles.py` (train split only). The paper's tables report the
+synthetic models trained with the code of this repository, three seeds each (`training.seed` 42, 1, 2):
+
+- `syn_drop_l3_rerun` and `syn_drop_l3_nonest`, the two arms of the nesting-loss ablation (`syn_drop_l3` is an
+  earlier run of the same setting);
+- `h3l_syn`, `h3l_syn_2l`, `syn_sparse_l3`, `syn_drop_l2` and `syn_sparse_l2_l3`, retrained from the files above
+  unchanged, except that `h3l_syn_2l` ran its full validation only at its last epoch (`evaluation.eval_dice_every`
+  and `evaluation.min_eval_epoch` 120, so its `weights_best.weights.h5` is epoch 120). On Hugging Face these runs are
+  `<name>_rerun` (seed 0); the folders without `_rerun` were trained with an earlier version of the code.
 
 ## Development of the recipe
 

@@ -67,9 +67,10 @@ Training ends with the calibration of the inference settings on the validation s
 scoring. A stopped run continues with `training.resume_from_checkpoint` set to its last
 `runs/<name>/weights_epoch_<N>.weights.h5`.
 
-**Seeds.** The paper reports means over three training seeds (42, 1, 2). For seeds 1 and 2, copy the configuration
-and change `training.seed` to 1 / 2, `experiment.name` to `<name>_s1` / `<name>_s2` and `inference.checkpoint_path`
-accordingly. With partial annotation, seed N also uses the annotation draw N (`data.dataset_dir` ending in `_s1`, `_s2`).
+**Seeds.** The paper reports means over three training seeds. Seed 0 is each configuration as it is
+(`training.seed` 42). For seeds 1 and 2, copy the configuration and change `training.seed` to 1 / 2,
+`experiment.name` to `<name>_s1` / `<name>_s2` and `inference.checkpoint_path` accordingly. With partial annotation,
+seed N also uses the annotation draw N (`data.dataset_dir` ending in `_s1`, `_s2`).
 
 | Paper item | Configurations | Training time per run (RTX A5000, sum of the epoch times) |
 |---|---|---|
@@ -82,9 +83,13 @@ accordingly. With partial annotation, seed N also uses the annotation draw N (`d
 | Partial annotation, spheroid (Figure 5) | `p_all`, `p_k50_s0`, `p_k20_s0`, `p_k5_s0`, `p_two`, `p_cells_only` | 3-6 h |
 | Ablations, separate networks (Figure 6) | `helacytonuc_e7_clean_{nomask,k1,nonest,nuc_only,cells_only}`, `tissuenet_e7_b32_{nonest,nuc_only,cells_only}`, `e_zaug_{nuc_only,cells_only}` | 9-20 h (2D); 11 h (3D) |
 
-The paper reports these synthetic configurations trained with the code of this repository; the Hugging Face folders
-of these runs carry the suffix `_rerun` (same configuration, seed 42). `configs/README.md` lists all configurations,
-including the development of the recipe.
+The paper reports these synthetic configurations trained with the code of this repository. On Hugging Face, their
+runs are `h3l_syn_rerun`, `syn_drop_l3_rerun`, `syn_sparse_l3_rerun`, `syn_drop_l2_rerun`, `syn_sparse_l2_l3_rerun`
+and `h3l_syn_2l_rerun` (seed 0). They use the same configurations, except that `h3l_syn_2l` ran its full validation
+only at epoch 120 (`evaluation.eval_dice_every` and `evaluation.min_eval_epoch` 120). The other synthetic folders
+there come from an earlier version of the code, except `syn_drop_l3_nonest`, the other arm of the nesting-loss
+ablation. `configs/README.md` lists all
+configurations, including the development of the recipe.
 
 The synthetic pretraining can be downloaded instead of trained: this puts its epoch 40 and its geometry where `e_zaug`,
 `e_zaug_cv1`-`3` and the single-level spheroid models look for them (`training.init_weights`).
@@ -112,7 +117,8 @@ python score_hierarchy.py --config configs/helacytonuc_e7_clean.json \
   python calibrate_inference.py --config configs/bbbc020_e7.json --weights runs/bbbc020_e7/weights_best.weights.h5 \
       --output runs/bbbc020_e7/calibrated.json
   # copy "values" of calibrated.json into the inference section of a copy of the configuration, then
-  python score_hierarchy.py --config bbbc020_e7_calibrated.json --weights runs/bbbc020_e7/weights_best.weights.h5 --split test
+  python score_hierarchy.py --config bbbc020_e7_calibrated.json --weights runs/bbbc020_e7/weights_best.weights.h5 \
+      --split test --output runs/bbbc020_e7/hierarchy_test_recal.json
   ```
 
 **Spheroid**: whole held-out blocks, predicted over the full depth and scored against the full-resolution annotation:
@@ -169,7 +175,7 @@ python paper/calibrate_objective.py predict --method cellpose --out runs/objecti
     --split test test_cellprofiler -- --data data/HeLaCytoNuc/cytonucs_clean --name cp_helacytonuc_clean \
     --cell-channels 1 3 --nucleus-channel 3
 python score_predictions.py --data data/HeLaCytoNuc/cytonucs_clean --predictions runs/objective/helacytonuc_cellpose/predictions \
-    --split test test_cellprofiler --jtpr-ious 0.3 0.7
+    --split test test_cellprofiler --jtpr-ious 0.3 0.7 --output runs/objective/helacytonuc_cellpose/scores.json
 ```
 
 `--method` is `stardist`, `hsd`, `cellpose` or `cpsam`; InstanSeg has its own script,
@@ -216,17 +222,30 @@ The hierarchical bootstrap of the Supplement (Table S12) resamples the test imag
 the three training seeds of every method; it reads only the score files:
 
 ```bash
-mkdir -p paper_runs/analysis && ln -s ../runs paper_runs/cytonucs     # the layout of the specs, see below
+mkdir -p paper_runs/analysis                                           # the layout of the specs, see below
+ln -s ../runs paper_runs/cytonucs                                      # CytoNucs runs (sections 3-4)
+ln -s ../../runs/objective paper_runs/analysis/objective_calibration   # baselines, matched calibration (section 5)
 python paper/bootstrap_hierarchical.py --spec paper/bootstrap_hierarchical/table_s12.json \
     --root paper_runs --output paper_runs/analysis/bootstrap_hierarchical
 python paper/bootstrap_hierarchical.py --spec paper/bootstrap_hierarchical/table_s12_cellpose_sam.json \
     --root paper_runs --output paper_runs/analysis/bootstrap_hierarchical_cpsam
 ```
 
-The specs list every score file relative to `--root`: `cytonucs/<run>/` holds the CytoNucs runs (the `output.basedir`
-of their configurations, `runs` by default), `analysis/...` the `--out` folders of `paper/calibrate_objective.py` and
-`paper/recal_single_level_pairs.py`; the `made_by` field of each row says how its file is made. Edit the paths for
-another layout. Rows whose score files are missing are skipped.
+The specs list every score file relative to `--root`:
+
+- `cytonucs/<run>/hierarchy_<split>.json`: the `--output` of `score_hierarchy.py` (section 4; BBBC020:
+  `hierarchy_test_recal.json`);
+- `analysis/objective_calibration/<dataset>_<method>/scores.json`: the baselines at matched calibration (section 5,
+  one folder per dataset, method and seed, e.g. `helacytonuc_cellpose`, `helacytonuc_cellpose_s1`);
+- `analysis/single_level_recal/<dataset>/paired_pairrecal.json`: the separate networks recalibrated with
+  `paper/recal_single_level_pairs.py`;
+- the two prompt ablations of HeLaCytoNuc, scored with `score_hierarchy.py` and a copy of the configuration:
+  `cytonucs/helacytonuc_e7_clean/hierarchy_<split>_ownparents.json` (`inference.outer_from_inner_prompts` false)
+  and `analysis/nucprompts/helacytonuc_e7_clean/nucprompts/hierarchy_<split>.json` (`inference.outer_own_prompts`
+  false).
+
+The `made_by` field of each row says how its file is made. Edit the paths for another layout. Rows whose score files
+are missing are skipped.
 
 ## 7. Shortcut: the released models
 
