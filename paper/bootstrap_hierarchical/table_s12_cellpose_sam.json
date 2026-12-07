@@ -20,7 +20,7 @@
       "analysis/objective_calibration/helacytonuc_cpsam{s}/scores.json"
      ],
      "key": "{split}",
-     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions --split <splits> --output <this file> (one key per split)"
     }
    ]
   },
@@ -42,7 +42,7 @@
       "analysis/objective_calibration/helacytonuc_cpsam{s}/scores.json"
      ],
      "key": "{split}",
-     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions --split <splits> --output <this file> (one key per split)"
     }
    ]
   },
@@ -72,7 +72,7 @@
       "analysis/objective_calibration/tissuenet_cpsam{s}/scores.json"
      ],
      "key": "{split}",
-     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions --split <splits> --output <this file> (one key per split)"
     }
    ]
   },
@@ -102,7 +102,7 @@
       "analysis/objective_calibration/tissuenet_cpsam{s}/scores.json"
      ],
      "key": "{split}",
-     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions --split <splits> --output <this file> (one key per split)"
     }
    ]
   },
@@ -124,7 +124,7 @@
       "analysis/objective_calibration/bbbc020_cpsam{s}/scores.json"
      ],
      "key": "test",
-     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions/<split> ... --output <this file> (one key per split)"
+     "made_by": "paper/calibrate_objective.py grid / select / predict --method cpsam --out <folder of this file>, then score_predictions.py --predictions <that folder>/predictions --split <splits> --output <this file> (one key per split)"
     }
    ]
   }
