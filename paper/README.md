@@ -19,13 +19,14 @@ need. Run them from the repository root (`python paper/<script>.py ...`); each p
 | Partial annotation (spheroid) | `dataset_prep/sparse_annotation.py`, `dataset_prep/hide_level_by_blocks.py`, `evaluate_blocks.py` |
 | Ablations; separate single-level networks | `score_hierarchy.py`; the two separate networks are paired by overlap with `score_predictions.py` (their saved labels in one folder per level), and recalibrated jointly for CytoNucs' objective with `paper/recal_single_level_pairs.py`; prompt ablations with `inference.outer_from_inner_prompts` / `inference.outer_own_prompts` false |
 | Joint vs separate training at matched calibration (same objective, same threshold budget) | `paper/operating_points.py` (2D), `paper/operating_points_3d.py` (test blocks of the spheroid) |
-| Pairs whose cell changes without the cells from nucleus prompts (Figure 6C) | `paper/prompt_source_pairs.py` |
+| Pairs whose cell changes without the cells from nucleus prompts (Figure 6D) | `paper/prompt_source_pairs.py` |
 | Inference time and memory | `paper/time_inference.py` (seconds per image and per stage), `paper/time_prompts_and_pair.py` (seconds against the number of prompts; two separate networks plus their pairing), `paper/gpu_monitor.py` (GPU and host memory of a run) |
 | Why annotated pairs are missed (inner / outer / link) | `score_predictions.py` and `score_hierarchy.py` (`fail_inner_*`, `fail_outer_*`, `fail_link_*`) |
 | Linked JTPR at IoU 0.3 and 0.7 | `score_predictions.py --jtpr-ious 0.3 0.7` |
 | Metrics of the HydraStarDist paper | `score_hierarchy.py` / `score_predictions.py` (`paper_<pair>`: IoUR, AP and joint TP rates at τ 0.1-0.9) |
 | Bootstrap intervals of linked JTPR | `paper/bootstrap_jtpr.py` (2D test splits, paired over the annotated pairs), `paper/bootstrap_jtpr_blocks.py` (test blocks of the spheroid) |
 | Image-level bootstrap intervals of AP and JTPR, seeds averaged | `paper/bootstrap_images.py` (whole images resampled, or whole TissueNet experiments with `--clusters`) |
+| Hierarchical bootstrap of the comparisons and ablations, test units and training seeds resampled (Supplement, Table S12) | `paper/bootstrap_hierarchical.py --spec paper/bootstrap_hierarchical/table_s12.json --root <runs> --output <out>`; `table_s12_cellpose_sam.json` gives the Cellpose-SAM rows. The specs list the score files of every row and the random seed, so the intervals are reproduced exactly |
 | Pair precision and F1, states of the annotated pairs, fallback links; cells grouped by their annotated nuclei and the nucleus / cell readouts; readouts on the cells two methods both measure | `paper/pair_metrics.py pairs`, `cells`, `common` |
 | Whole-chain recall of the three-level synthetic data | `paper/chain_recall.py` |
 | Checkpoint metric: pairs lost to the gates of both levels | `paper/double_subtraction.py` (`history`: bound per logged validation; `gates`: exact re-assembly and gate search) |

@@ -29,7 +29,7 @@ Spatially split 3D volumes (the HeLa spheroid) are scored on whole held-out bloc
 | `kits_e8` | `KiTS23/cytonucs_3x078_val16` | KiTS23, kidneys and masses |
 | `h3l_syn` | `Cytonucs_Synthetic/hela_v1` | synthetic data, three levels (nucleolus, nucleus, cell) |
 | `h3l_syn_2l` | `Cytonucs_Synthetic/hela_v1` | synthetic data, two levels |
-| `a1_syn_pre2` | `Cytonucs_Synthetic/hela_v1` | synthetic pretraining of `e_zaug` (train it first: `e_zaug` starts from its epoch 40) |
+| `a1_syn_pre2` | `Cytonucs_Synthetic/hela_v1` | synthetic pretraining of `e_zaug` (train it first: `e_zaug` starts from its epoch 40; or download its epoch 40 from Hugging Face into `runs/`) |
 | `e_zaug_cv1`, `e_zaug_cv2`, `e_zaug_cv3` | `Cytonucs_Emese_Hela/cv/fold<N>/patches_split_hela_xy2` | `e_zaug` on folds 1-3 of the spheroid block cross-validation (`dataset_prep/hela_spheroid_cv/`; fold 0 is the paper's split) |
 
 ## Ablations

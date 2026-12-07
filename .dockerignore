@@ -12,6 +12,7 @@
 !configs/README.md
 !paper/*.py
 !paper/README.md
+!paper/bootstrap_hierarchical/
 !dataset_prep/*.py
 !dataset_prep/hela_spheroid_blocks.json
 !dataset_prep/hela_spheroid_cv/
