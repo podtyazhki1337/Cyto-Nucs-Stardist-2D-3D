@@ -92,4 +92,4 @@ synthetic models trained with the code of this repository, three seeds each (`tr
 
 The source images and instance annotations of the HeLa-MRC-5 spheroid (`Cytonucs_Emese_Hela`) are available at
 https://doi.org/10.6084/m9.figshare.24982227 (Piccinini and Diosdi, 2024); `dataset_prep/hela_spheroid_from_figshare.py`
-downloads them and merges the four channel stacks, and the main README (datasets of the paper) gives the split. The EA.hy926 volumes are in-house data; their annotations will be released with the paper.
+downloads them and merges the four channel stacks, and the main README (datasets of the paper) gives the split.
