@@ -179,7 +179,26 @@ python score_predictions.py --data data/HeLaCytoNuc/cytonucs_clean --predictions
 ```
 
 `--method` is `stardist`, `hsd`, `cellpose` or `cpsam`; InstanSeg has its own script,
-`paper/calibrate_objective_instanseg.py`. The trained baselines of the paper (seed 0) are on Hugging Face,
+`paper/calibrate_objective_instanseg.py`.
+
+The same calibration with CytoNucs' two nesting filters added to the baseline's budget
+(`paper/calibrate_objective_nesting.py`) reuses the saved val predictions of the grid; the test split is predicted
+again only when the search moves a level's setting (`repredict-setup` exits with code 3 when it does not):
+
+```bash
+python paper/calibrate_objective_nesting.py search --cal runs/objective/helacytonuc_cellpose \
+    --data data/HeLaCytoNuc/cytonucs_clean --out runs/objective_nesting/helacytonuc_cellpose
+python paper/calibrate_objective_nesting.py repredict-setup --cal runs/objective/helacytonuc_cellpose \
+    --out runs/objective_nesting/helacytonuc_cellpose \
+  && python paper/calibrate_objective.py predict --method cellpose --out runs/objective_nesting/helacytonuc_cellpose/repredict \
+    --gpu 0 --split test test_cellprofiler -- <the arguments of the grid>
+python paper/calibrate_objective_nesting.py apply --cal runs/objective/helacytonuc_cellpose \
+    --out runs/objective_nesting/helacytonuc_cellpose --split test test_cellprofiler
+python score_predictions.py --data data/HeLaCytoNuc/cytonucs_clean --predictions runs/objective_nesting/helacytonuc_cellpose/predictions \
+    --split test test_cellprofiler --jtpr-ious 0.3 0.7 --output runs/objective_nesting/helacytonuc_cellpose/scores.json
+```
+
+The trained baselines of the paper (seed 0) are on Hugging Face,
 [Podtyazhki1337/cytonucs-baselines](https://huggingface.co/Podtyazhki1337/cytonucs-baselines).
 
 ### External HeLa Kyoto test set

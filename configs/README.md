@@ -55,6 +55,7 @@ either in a copy of the model's configuration and score it as usual.
 | `p_k50_s0`, `p_k20_s0`, `p_k5_s0` | `Cytonucs_Emese_Hela/patches_split_hela_xy2_k50` / `_k20` / `_k5` | nuclei annotated in 50 / 20 / 5 training cells (`dataset_prep/sparse_annotation.py`) |
 | `p_two` | `Cytonucs_Emese_Hela/patches_split_hela_xy2_two` | nuclei and cells annotated in different blocks (`dataset_prep/hide_level_by_blocks.py`) |
 | `p_cells_only` | `Cytonucs_Emese_Hela/patches_split_hela_xy2` | cells only |
+| `p_k20_nuc_only_s0`, `p_k5_nuc_only_s0` | `Cytonucs_Emese_Hela/patches_split_hela_xy2_k20` / `_k5` | nuclei only, the sparse nuclei of `p_k20_s0` / `p_k5_s0` (a one-level network; its nuclei are linked to the cells of `p_cells_only` by overlap) |
 | `syn_drop_l3`, `syn_drop_l3_rerun`, `syn_drop_l3_nonest` | `Cytonucs_Synthetic/hela_v1_drop_l3` | nucleoli in 30 of the 60 training volumes (with / without the nesting losses) |
 | `syn_sparse_l3` | `Cytonucs_Synthetic/hela_v1_sparse_l3` | nucleoli in 10 % of the nuclei |
 | `syn_drop_l2` | `Cytonucs_Synthetic/hela_v1_drop_l2` | nuclei in 30 of the 60 training volumes |
