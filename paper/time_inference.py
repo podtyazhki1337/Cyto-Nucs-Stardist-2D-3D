@@ -9,6 +9,7 @@ Every method runs through the code that scored it, with the arguments of its sco
   hsd               hydrastardist/run_hsd.py --score ...
   cellpose          cellpose/run_cellpose.py ... (cellpose env; the fine-tuned models and settings of training.json)
   cellpose-blocks   cellpose/run_cellpose3d.py ... (cellpose env, without --score)
+  cpsam-blocks      cellpose/run_cellpose_sam3d.py ... (an env with cellpose 4, without --score)
 
   - inputs: the images of --split, or the windows of the spheroid blocks of --split (block and margin of context, as
     the scorers); read and normalised as the method's scorer does before timing, and held in memory; --limit N takes
@@ -21,7 +22,8 @@ Every method runs through the code that scored it, with the arguments of its sco
     all inputs; seconds_per_input is the median over the passes of the mean seconds per input;
   - GPU memory: the framework's peak allocation during the passes (TensorFlow get_memory_info, PyTorch
     max_memory_allocated), and the peak memory used on the device from the start of the script (nvidia-smi every
-    0.2 s: CUDA context and allocator pools included);
+    0.2 s: CUDA context and allocator pools included; where nvidia-smi cannot read the GPU, cudaMemGetInfo polled by
+    a helper process given by DEVICE_PEAK_PYTHON, minus DEVICE_PEAK_SUBTRACT_MB for the helper's own context);
   - parameters of all networks of the method;
   - CytoNucs: the seconds per stage (stage_seconds_per_input): prompt refinement and assembly with the links, as
     cytonucs_inference.predict_instances_prompted records them, and the rest of the time (normalisation, the network's
@@ -48,7 +50,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]                   # the repository root
 HERE = ROOT / 'baselines'                                    # the baseline scripts
-METHODS = ('cytonucs', 'cytonucs-blocks', 'stardist', 'stardist-blocks', 'hsd', 'cellpose', 'cellpose-blocks', 'cpsam', 'instanseg')
+METHODS = ('cytonucs', 'cytonucs-blocks', 'stardist', 'stardist-blocks', 'hsd', 'cellpose', 'cellpose-blocks', 'cpsam', 'instanseg', 'cpsam-blocks')
 
 
 def split_argv(argv):
@@ -78,12 +80,31 @@ import numpy as np
 
 
 class DevicePeak:
-    """Largest memory.used of the GPU in MiB, from one nvidia-smi process that samples every 0.2 s."""
+    """Largest memory.used of the GPU in MiB, from one nvidia-smi process that samples every 0.2 s. When nvidia-smi cannot
+    read the GPU (e.g. a driver/library version mismatch), a helper process polls cudaMemGetInfo of the GPU
+    every 0.2 s instead (DEVICE_PEAK_PYTHON: a python with torch); the helper's own CUDA context, measured on the idle
+    GPU (DEVICE_PEAK_SUBTRACT_MB), is subtracted."""
 
     def __init__(self, gpu):
         self.peak = 0.0
-        self.process = subprocess.Popen(['nvidia-smi', f'--id={gpu}', '--query-gpu=memory.used', '--format=csv,noheader,nounits',
-                                         '-lms', '200'], stdout=subprocess.PIPE, text=True)
+        self.offset = 0.0
+        probe = subprocess.run(['nvidia-smi', f'--id={gpu}', '--query-gpu=memory.used', '--format=csv,noheader,nounits'],
+                               capture_output=True, text=True)
+        try:
+            float(probe.stdout.strip())
+            self.method, env = 'nvidia-smi', None
+            cmd = ['nvidia-smi', f'--id={gpu}', '--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '200']
+        except ValueError:
+            self.method = 'cudaMemGetInfo poll'
+            self.offset = float(os.environ.get('DEVICE_PEAK_SUBTRACT_MB', 0) or 0)
+            code = ('import time, torch\n'
+                    'while True:\n'
+                    '    f, t = torch.cuda.mem_get_info(0)\n'
+                    '    print((t - f) / 2**20, flush=True)\n'
+                    '    time.sleep(0.2)\n')
+            cmd = [os.environ['DEVICE_PEAK_PYTHON'], '-c', code]
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gpu))
+        self.process = subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, env=env)
         self.thread = threading.Thread(target=self._read, daemon=True)
         self.thread.start()
 
@@ -98,7 +119,7 @@ class DevicePeak:
         time.sleep(0.5)                                    # one more sample after the last prediction
         self.process.terminate()
         self.thread.join(timeout=5)
-        return self.peak
+        return max(self.peak - self.offset, 0.0)
 
 
 def load_script(path, argv):
@@ -343,6 +364,27 @@ def cellpose_blocks(split, limit, argv):
                                          **{level: dict(diameter=d, mode=b[0], stitch=b[1], cellprob=b[2]) for level, (_, d, b) in chosen.items()}))
 
 
+def cpsam_blocks(split, limit, argv):
+    """Cellpose-SAM 3D on the spheroid blocks (run_cellpose_sam3d.py, an env with cellpose 4), as cellpose_blocks."""
+    m = load_script(HERE / 'cellpose' / 'run_cellpose_sam3d.py', argv + ['--gpu', args.gpu])
+    import torch
+    from cellpose import models as cp_models
+    info = json.loads((m.OUT / 'training.json').read_text())['levels']
+    chosen = {level: (cp_models.CellposeModel(gpu=torch.cuda.is_available(), pretrained_model=str(spec['weights'] if Path(spec['weights']).is_absolute() else m.OUT / spec['weights'])), spec['diameter'],
+                      (spec['mode'], spec['stitch_threshold'], spec['cellprob_threshold'])) for level, spec in info.items()}
+    image = m.read_volume()
+    windows = list(m.block_windows(m.manifest(), split, m.args.margin))
+
+    def predict(x):                                        # as run_cellpose_sam3d.main
+        return {level: m.masks_of(model, m.flows(model, x, level, diameter, best[0]), *best, diameter)
+                for level, (model, diameter, best) in chosen.items()}
+    return SimpleNamespace(names=[f'{n}/{b}' for n, b, _ in windows], inputs=[image[:, y0:y1, x0:x1] for _, _, (y0, y1, x0, x1) in windows],
+                           predict=predict, parameters=sum(sum(p.numel() for p in model.net.parameters()) for model, *_ in chosen.values()),
+                           framework='torch', link=None,
+                           settings=dict(margin=m.args.margin, anisotropy=m.args.anisotropy,
+                                         **{level: dict(diameter=d, mode=b[0], stitch=b[1], cellprob=b[2]) for level, (_, d, b) in chosen.items()}))
+
+
 def framework_peak(framework, reset=False):
     """Peak allocation in GB since the last reset (TensorFlow or PyTorch)."""
     if framework == 'tensorflow':
@@ -363,7 +405,7 @@ def main():
     started = time.time()
     loaders = {'cytonucs': cytonucs, 'cytonucs-blocks': lambda s, l, a: cytonucs(s, l, a, blocks=True), 'stardist': stardist,
                'stardist-blocks': stardist_blocks, 'hsd': hsd, 'cellpose': cellpose, 'cellpose-blocks': cellpose_blocks,
-               'cpsam': cpsam, 'instanseg': instanseg}
+               'cpsam': cpsam, 'instanseg': instanseg, 'cpsam-blocks': cpsam_blocks}
     run = loaders[args.method](args.split, args.limit, scorer_argv)
     load_s = time.time() - started
     print(f'{args.method}: {len(run.inputs)} inputs, {run.parameters} parameters, loaded in {load_s:.0f} s', flush=True)
@@ -407,7 +449,8 @@ def main():
     result['device_peak_gb'] = device.stop() / 1024
     gpu = subprocess.run(['nvidia-smi', f'--id={args.gpu}', '--query-gpu=name', '--format=csv,noheader'],
                          capture_output=True, text=True).stdout.strip()
-    result.update(gpu=gpu, host=platform.node(), cpus=len(os.sched_getaffinity(0)))
+    result.update(gpu=gpu or os.environ.get('GPU_NAME', ''), host=platform.node(), cpus=len(os.sched_getaffinity(0)),
+                  device_peak_method=device.method)
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(result, indent=1, default=str))
     print(f"{args.method}: {result['seconds_per_input']:.3f} s per input over {args.passes} passes "
