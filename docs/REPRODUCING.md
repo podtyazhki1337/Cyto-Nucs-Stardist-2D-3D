@@ -85,11 +85,10 @@ seed N also uses the annotation draw N (`data.dataset_dir` ending in `_s1`, `_s2
 
 The paper reports these synthetic configurations trained with the code of this repository. On Hugging Face, their
 runs are `h3l_syn_rerun`, `syn_drop_l3_rerun`, `syn_sparse_l3_rerun`, `syn_drop_l2_rerun`, `syn_sparse_l2_l3_rerun`
-and `h3l_syn_2l_rerun` (seed 0). They use the same configurations, except that `h3l_syn_2l` ran its full validation
-only at epoch 120 (`evaluation.eval_dice_every` and `evaluation.min_eval_epoch` 120). The other synthetic folders
-there come from an earlier version of the code, except `syn_drop_l3_nonest`, the other arm of the nesting-loss
-ablation. `configs/README.md` lists all
-configurations, including the development of the recipe.
+and `h3l_syn_2l_rerun` (seed 0), with `syn_drop_l3_nonest`, the other arm of the nesting-loss ablation. They use the
+same configurations, except that `h3l_syn_2l` ran its full validation only at epoch 120
+(`evaluation.eval_dice_every` and `evaluation.min_eval_epoch` 120). `configs/README.md` lists all configurations,
+including the development of the recipe.
 
 The synthetic pretraining can be downloaded instead of trained: this puts its epoch 40 and its geometry where `e_zaug`,
 `e_zaug_cv1`-`3` and the single-level spheroid models look for them (`training.init_weights`).

@@ -56,7 +56,7 @@ either in a copy of the model's configuration and score it as usual.
 | `p_two` | `Cytonucs_Emese_Hela/patches_split_hela_xy2_two` | nuclei and cells annotated in different blocks (`dataset_prep/hide_level_by_blocks.py`) |
 | `p_cells_only` | `Cytonucs_Emese_Hela/patches_split_hela_xy2` | cells only |
 | `p_k20_nuc_only_s0`, `p_k5_nuc_only_s0` | `Cytonucs_Emese_Hela/patches_split_hela_xy2_k20` / `_k5` | nuclei only, the sparse nuclei of `p_k20_s0` / `p_k5_s0` (a one-level network; its nuclei are linked to the cells of `p_cells_only` by overlap) |
-| `syn_drop_l3`, `syn_drop_l3_rerun`, `syn_drop_l3_nonest` | `Cytonucs_Synthetic/hela_v1_drop_l3` | nucleoli in 30 of the 60 training volumes (with / without the nesting losses) |
+| `syn_drop_l3_rerun`, `syn_drop_l3_nonest` | `Cytonucs_Synthetic/hela_v1_drop_l3` | nucleoli in 30 of the 60 training volumes (with / without the nesting losses) |
 | `syn_sparse_l3` | `Cytonucs_Synthetic/hela_v1_sparse_l3` | nucleoli in 10 % of the nuclei |
 | `syn_drop_l2` | `Cytonucs_Synthetic/hela_v1_drop_l2` | nuclei in 30 of the 60 training volumes |
 | `syn_sparse_l2_l3` | `Cytonucs_Synthetic/hela_v1_sparse_l2_l3` | nucleoli in 25 % of the nuclei, nuclei in 25 % of the cells |
@@ -64,12 +64,11 @@ either in a copy of the model's configuration and score it as usual.
 The synthetic variants are made with `dataset_prep/sparse_tiles.py` (train split only). The paper's tables report the
 synthetic models trained with the code of this repository, three seeds each (`training.seed` 42, 1, 2):
 
-- `syn_drop_l3_rerun` and `syn_drop_l3_nonest`, the two arms of the nesting-loss ablation (`syn_drop_l3` is an
-  earlier run of the same setting);
-- `h3l_syn`, `h3l_syn_2l`, `syn_sparse_l3`, `syn_drop_l2` and `syn_sparse_l2_l3`, retrained from the files above
+- `syn_drop_l3_rerun` and `syn_drop_l3_nonest`, the two arms of the nesting-loss ablation;
+- `h3l_syn`, `h3l_syn_2l`, `syn_sparse_l3`, `syn_drop_l2` and `syn_sparse_l2_l3`, trained from the files above
   unchanged, except that `h3l_syn_2l` ran its full validation only at its last epoch (`evaluation.eval_dice_every`
   and `evaluation.min_eval_epoch` 120, so its `weights_best.weights.h5` is epoch 120). On Hugging Face these runs are
-  `<name>_rerun` (seed 0); the folders without `_rerun` were trained with an earlier version of the code.
+  `<name>_rerun` (seed 0).
 
 ## Development of the recipe
 
