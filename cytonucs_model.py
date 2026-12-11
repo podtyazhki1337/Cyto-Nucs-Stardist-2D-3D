@@ -2,6 +2,7 @@ import tensorflow as tf
 from tensorflow.keras import Model, layers
 import numpy as np
 from cytonucs_geometry import architecture_plan, refinement_pool_schedule
+from cytonucs_log import debug
 
 
 class MaskQualityPool(layers.Layer):
@@ -1016,7 +1017,7 @@ class CytoNucsStarDistModel:
         allowed = lambda name: (not semantic and name.endswith('_semantic_logit')) or (not fine and '_fine_' in name)
         if any(not allowed(name) for name in missing):
             raise ValueError(f'Layers absent from the checkpoint: {missing}')
-        print(f'Checkpoint loaded through its saved graph (semantic={semantic}, full_resolution={fine}, '
+        debug(f'Checkpoint loaded through its saved graph (semantic={semantic}, full_resolution={fine}, '
               f'wiring={wiring}); weights copied by name, new layers initialized: {missing}')
         self._read_calibration(filepath)
 

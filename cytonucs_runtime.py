@@ -6,6 +6,7 @@ import importlib.metadata
 import json
 from pathlib import Path
 import sys
+from cytonucs_log import debug
 
 ACTIVE_RUN = None
 
@@ -464,7 +465,7 @@ def run_logged(config_path, main):
         def isatty(self): return False
     with (ACTIVE_RUN / 'console.log').open('w', encoding='utf-8') as log:
         with contextlib.redirect_stdout(Tee(sys.stdout, log)), contextlib.redirect_stderr(Tee(sys.stderr, log)):
-            print(f'Run artifacts: {ACTIVE_RUN}')
+            debug(f'Run artifacts: {ACTIVE_RUN}')
             try:
                 result = main(config_path)
                 metadata['status'] = 'complete'

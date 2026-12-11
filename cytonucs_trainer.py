@@ -9,10 +9,10 @@ from tensorflow.keras.optimizers import Adam
 from tensorflow.keras.optimizers.schedules import ExponentialDecay
 import numpy as np
 from pathlib import Path
-from tqdm import tqdm
 import json
 from cytonucs_inference import CytoNucsPredictor
 from stardist.matching import matching_dataset
+from cytonucs_log import debug, every_tenth, progress
 
 
 def _calculate_ap(precision, recall):
@@ -259,7 +259,8 @@ def calibrate_mask_thresholds(predictor, samples):
                     _, joint_t = compute_jtpr(nuc_t, cell_t, gt['nucleus'], gt['cytoplasm'], iou_thresh=0.5,
                                               assignments_pred=pairs_t, assignments_gt=sample.get('assignments'))
                     slot['joint_tp'] += int(joint_t['joint_tp'])
-            print(f"  [mask calibration {index + 1}/{len(samples)}] {sample.get('filename', index)}")
+            if every_tenth(index, len(samples)):
+                print(f"  [mask calibration {index + 1}/{len(samples)}] {sample.get('filename', index)}")
     finally:
         predictor.calibrating = saved
     from cytonucs_runtime import checkpoint_jtpr_weight
@@ -801,14 +802,14 @@ class CytoNucsTrainer:
 
             print(f"Training for {epochs} epochs, {steps_per_epoch} steps/epoch")
             print(f"Model: {self.model.name}")
-            print(f"Config: {self.config}")
+            debug(f"Config: {self.config}")
 
             best_val_loss = float(self.state_best_val.numpy())
             gpu_memory_stats = bool(tf.config.list_logical_devices('GPU'))
             for epoch in range(start_epoch, epochs):
-                print(f"\n{'=' * 50}")
-                print(f"Epoch {epoch + 1}/{epochs}")
-                print(f"{'=' * 50}")
+                debug(f"\n{'=' * 50}")
+                debug(f"Epoch {epoch + 1}/{epochs}")
+                debug(f"{'=' * 50}")
 
                 self.current_epoch_var.assign(epoch + 1)
                 self.state_epoch.assign(epoch + 1)
@@ -827,7 +828,7 @@ class CytoNucsTrainer:
                 self.val_loss_metric.reset_state()
 
                 # Training loop
-                train_pbar = tqdm(range(steps_per_epoch), desc='Training')
+                train_pbar = progress(range(steps_per_epoch), desc=f'Epoch {epoch + 1}/{epochs}')
                 try:
                     for step in train_pbar:
                         # Get batch: tensors already (converted in the prefetch workers), instance masks included
@@ -840,7 +841,7 @@ class CytoNucsTrainer:
                         self.current_step += 1
                         accumulate_components(component_sums, components)
                         if self.current_step % max(1, int(getattr(self.config, 'log_every_steps', 20))) == 0:
-                            print(f"  [GRAD NORMS] prob: {float(p_n):.3f} dist: {float(d_n):.3f} "
+                            train_pbar.write(f"  [GRAD NORMS] prob: {float(p_n):.3f} dist: {float(d_n):.3f} "
                                   f"backbone: {float(b_n):.3f} cyto_dec: {float(c_n):.3f} "
                                   f"|| refine: {float(r_n):.3f} "
                                   f"| clip: {float(self.config.gradient_clip_norm)}")
@@ -866,7 +867,7 @@ class CytoNucsTrainer:
                         round(tf.config.experimental.get_memory_info('GPU:0')['peak'] / 2 ** 30, 3))
                 self.history['lr'].append(float(self.optimizer.learning_rate.numpy()))
 
-                print(f"Train Loss: {train_loss:.4f}")
+                debug(f"Train Loss: {train_loss:.4f}")
 
                 # Log loss components
                 if experiment:
@@ -883,7 +884,7 @@ class CytoNucsTrainer:
                             values.append(None)
                 if val_generator is not None and val_now:
                     val_sums = {}
-                    val_pbar = tqdm(range(len(val_generator)), desc='Validation')
+                    val_pbar = progress(range(len(val_generator)), desc='Validation loss')
                     for step in val_pbar:
                         x_batch, y_batch_tf = batch_tensors(val_generator[step])
                         stepper = CytoNucsTrainer._pair(self, y_batch_tf)
@@ -895,7 +896,7 @@ class CytoNucsTrainer:
                         self.history.setdefault('val_' + key, [None] * epoch).append(value)
                     val_loss = self.val_loss_metric.result().numpy()
                     self.history['val_loss'].append(float(val_loss))
-                    print(f"Val Loss: {val_loss:.4f}")
+                    debug(f"Val Loss: {val_loss:.4f}")
 
                     if experiment:
                         experiment.log_metric("val_loss", val_loss, epoch=epoch + 1)
@@ -922,7 +923,7 @@ class CytoNucsTrainer:
                         )
                         epoch_checkpoint_paths.append(best_path)
 
-                        print(
+                        debug(
                             f"  ✅ Best PATCH val-loss checkpoint saved: "
                             f"{best_path}"
                         )
@@ -933,7 +934,12 @@ class CytoNucsTrainer:
                     latest_path = self.checkpoint_dir / f'weights_epoch_{epoch + 1:03d}.weights.h5'
                     self.save_checkpoint(latest_path)
                     epoch_checkpoint_paths.append(latest_path)
-                    print(f"  💾 Checkpoint saved: {latest_path}")
+                    debug(f"  💾 Checkpoint saved: {latest_path}")
+
+                epoch_line = f"Epoch {epoch + 1}/{epochs} | train loss {train_loss:.4f}"
+                if val_generator is not None and val_now:
+                    epoch_line += f" | val loss {val_loss:.4f}"
+                print(epoch_line + f" | {time.time() - epoch_started:.0f} s", flush=True)
 
                 # Call callbacks
                 for callback in callbacks:
@@ -964,7 +970,7 @@ class CytoNucsTrainer:
                     self.swap_ema()                     # back to the raw weights for training
             print(f"\n{'=' * 50}")
             print("Training complete!")
-            print(f"Best val loss: {best_val_loss:.4f}")
+            debug(f"Best val loss: {best_val_loss:.4f}")
             print(f"Model saved to: {self.checkpoint_dir}")
 
 
@@ -1220,7 +1226,7 @@ class DiceCallback:
             return
 
         if epoch_num < self.min_eval_epoch:
-            print(
+            debug(
                 f"\n  Skipping full-volume validation: "
                 f"epoch {epoch_num} < "
                 f"{self.min_eval_epoch}"
@@ -1276,17 +1282,17 @@ class DiceCallback:
                 "for val_generator."
             )
 
-        print(
+        debug(
             "\n"
             + "=" * 70
         )
 
-        print(
+        debug(
             f"FULL-VOLUME VALIDATION | "
             f"epoch {epoch_num}"
         )
 
-        print(
+        debug(
             "=" * 70
         )
 
@@ -1488,7 +1494,7 @@ class DiceCallback:
             for key in interior:
                 interior[key] += int(jtpr_details[key])
 
-            print(f"  [{i + 1}/{len(data_pool)}] {filename} | "
+            debug(f"  [{i + 1}/{len(data_pool)}] {filename} | "
                   f"GT nuc={len(np.unique(nucleus_gt)) - 1} "
                   f"cyto={len(np.unique(cytoplasm_gt)) - 1} | "
                   f"pred nuc={len(np.unique(nucleus_pred)) - 1} "
@@ -1541,9 +1547,9 @@ class DiceCallback:
         # AGGREGATION
         # ============================================================
 
-        print(f'  Pair failure counts: {pair_failures}')
+        debug(f'  Pair failure counts: {pair_failures}')
         if monitoring_totals:
-            print(f'  Refinement monitoring: {monitoring_totals}')
+            debug(f'  Refinement monitoring: {monitoring_totals}')
             for key, value in monitoring_totals.items():
                 name = 'fullval_' + key
                 history.setdefault(name, [None] * len(history.get('fullval_epoch', []))).append(value)
@@ -1572,7 +1578,7 @@ class DiceCallback:
                             s['rows'][head], c, quality_gates[head], gate_stats[head]['min_area'], taus)['ap']
                 by_volume[name] = row
                 gated = [row.get(f'ap_{h}_quality_gated', row[f'ap_{h}']) for h in ('nucleus', 'cytoplasm')]
-                print(f"  By source volume | {name}: {s['volumes']} tile(s), AP {'after gates ' if gate_stats else ''}"
+                debug(f"  By source volume | {name}: {s['volumes']} tile(s), AP {'after gates ' if gate_stats else ''}"
                       f"nucleus {gated[0]:.4f} cytoplasm {gated[1]:.4f}, JTPR {row['jtpr']:.4f}")
             padded['by_volume'] = by_volume
         train_samples = self._train_volumes()
@@ -1587,7 +1593,7 @@ class DiceCallback:
             padded.update({'train_' + key: value for key, value in train_metrics.items()})
             if len(train_metrics['by_volume']) > 1:
                 for name, row in train_metrics['by_volume'].items():
-                    print(f"  Train volumes by source | {name}: {row['volumes']} tile(s), AP nucleus {row['ap_nucleus']:.4f} "
+                    debug(f"  Train volumes by source | {name}: {row['volumes']} tile(s), AP nucleus {row['ap_nucleus']:.4f} "
                           f"cytoplasm {row['ap_cytoplasm']:.4f}, whole objects {row['ap_nucleus_whole']:.4f} / "
                           f"{row['ap_cytoplasm_whole']:.4f}, JTPR {row['jtpr']:.4f}")
             print(f"  TRAIN VOLUMES ({train_metrics['volumes']}, after gates) | "
@@ -1614,7 +1620,7 @@ class DiceCallback:
                 padded['ap_' + head + '_quality_gated_edge_ignored'] = edge['ap']
                 padded[head + '_recall50_quality_gated_edge_ignored'] = edge['recall50']
                 padded[head + '_edge_fragments_ignored'] = edge['ignored_gt']
-                print(f"  Without patch-edge fragments {head} (reporting only): {edge['ignored_gt']} GT and "
+                debug(f"  Without patch-edge fragments {head} (reporting only): {edge['ignored_gt']} GT and "
                       f"{edge['ignored_masks']} masks ignored; AP after gates {edge['ap']:.4f}, "
                       f"recall@0.5 {edge['recall50']:.4f}")
                 # Whole objects only: every GT cut by an XY face of its tile is an ignore region, whatever
@@ -1625,7 +1631,7 @@ class DiceCallback:
                     [cut(info) for info in edge_rows[head]['gt']], quality_gates[head], min_area, taus)
                 padded['ap_' + head + '_quality_gated_whole'] = whole['ap']
                 padded[head + '_recall50_quality_gated_whole'] = whole['recall50']
-                print(f"  Whole objects {head} (reporting only): {whole['ignored_gt']} cut GT and "
+                debug(f"  Whole objects {head} (reporting only): {whole['ignored_gt']} cut GT and "
                       f"{whole['ignored_masks']} masks ignored; AP after gates {whole['ap']:.4f}, "
                       f"recall@0.5 {whole['recall50']:.4f}")
             # Written every validation (None when nothing is matched): history keys stay aligned.
@@ -1639,7 +1645,7 @@ class DiceCallback:
             for key in ('z_extent_exact_fraction', 'z_extent_one_slice_fraction'):
                 padded[head + '_' + key] = split.get(key)
             if measured:
-                print(f"  Boundary error {head} (reporting only, {split['matched_masks']} matched masks): "
+                debug(f"  Boundary error {head} (reporting only, {split['matched_masks']} matched masks): "
                       f"AP after gates {split['ap']:.4f}; with exact whole Z slices {split['ap_z_exact']:.4f}, "
                       f"exact XY projection {split['ap_xy_exact']:.4f}, exact rims {split['ap_mixed_exact']:.4f}; "
                       f"error voxels Z/XY/rims {split['z_error_voxel_share']:.3f}/{split['xy_error_voxel_share']:.3f}/"
@@ -1707,14 +1713,14 @@ class DiceCallback:
                 {h: gate_stats[h]['ap'] if h in gate_stats else ap
                  for h, ap in (('nucleus', ap_nucleus), ('cytoplasm', ap_cytoplasm))},
                 {h: gate_stats[h]['pairs_lost'] for h in gate_stats}, _w_jtpr, _n_levels))
-        print(
+        debug(
             "\n  FULL-VOLUME METRICS"
         )
-        print(
+        debug(
             f"  GT objects: nuc={s_n.tp + s_n.fn} cyto={s_c.tp + s_c.fn} | "
             f"accuracy step ~1/{max(1, s_n.tp + s_n.fp + s_n.fn)}"
         )
-        print(
+        debug(
             f"  Nucleus   | "
             f"semantic Dice="
             f"{semantic_dice_nucleus:.4f} "
@@ -1725,7 +1731,7 @@ class DiceCallback:
             f"{s_n.tp}/{s_n.fp}/{s_n.fn}"
         )
 
-        print(
+        debug(
             f"  Cytoplasm | "
             f"semantic Dice="
             f"{semantic_dice_cytoplasm:.4f} "
@@ -1736,7 +1742,7 @@ class DiceCallback:
             f"{s_c.tp}/{s_c.fp}/{s_c.fn}"
         )
 
-        print(
+        debug(
             f"  JTPR      | "
             f"mean={jtpr_mean:.4f} "
             f"| global={jtpr_global:.4f} "
@@ -1744,16 +1750,22 @@ class DiceCallback:
             f"{total_pairs_total})"
         )
         # Diagnostic only: pairs whose GT nucleus and cell do not touch XY volume faces.
-        print(f"  JTPR interior (no XY-face GT) | "
+        debug(f"  JTPR interior (no XY-face GT) | "
               f"{interior['interior_joint_tp']}/{interior['interior_total_pairs']}")
 
-        print(
+        debug(
             f"  CHECKPOINT METRIC "
             f"(mean AP heads) = "
             f"{current_metric:.4f} without gates"
             + (f", {selection_metric:.4f} after quality/size gates (used for best)"
                if selection_metric != current_metric else "")
         )
+        _gated = config.mask_quality_min == 'auto' and bool(gate_stats)
+        _ap = {h: (gate_stats[h]['ap'] if _gated and h in gate_stats else ap)
+               for h, ap in (('nucleus', ap_nucleus), ('cytoplasm', ap_cytoplasm))}
+        print(f"Validation, epoch {epoch_num} ({len(data_pool)} volumes): AP nucleus {_ap['nucleus']:.3f} | "
+              f"AP cytoplasm {_ap['cytoplasm']:.3f} | linked JTPR {jtpr_global:.3f} "
+              f"({joint_tp_total}/{total_pairs_total}) | selection metric {selection_metric:.4f}", flush=True)
 
         # ============================================================
         # HISTORY
@@ -1957,12 +1969,9 @@ class DiceCallback:
                     indent=2
                 )
 
-            print(
-                f"  ✅ New best FULL-VOLUME model: "
-                f"{selection_metric:.4f}"
-            )
+            print(f"  New best model ({selection_metric:.4f}): {save_path}")
 
-            print(
+            debug(
                 f"     saved to: "
                 f"{save_path}"
             )
@@ -2255,7 +2264,7 @@ class DiceCallback:
         plt.close()
 
 
-        print(f"  📷 Saved full visualization: {save_path.name}")
+        debug(f"  📷 Saved full visualization: {save_path.name}")
 
 
 

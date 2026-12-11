@@ -176,7 +176,10 @@ def save_prediction(folder, name, labels):
 
 
 def score(config_path, weights, split='test', limit=0, memory_limit=None, predictions=None, resume=None):
+    from cytonucs_log import quiet_libraries, quiet_startup
+    quiet_startup()
     import tensorflow as tf
+    quiet_libraries()
     for gpu in tf.config.list_physical_devices('GPU'):
         if memory_limit:                                         # a cap, e.g. for a test next to running jobs
             tf.config.set_logical_device_configuration(gpu, [tf.config.LogicalDeviceConfiguration(memory_limit=int(memory_limit))])

@@ -6,6 +6,7 @@ and ensures stable training on GPU.
 """
 import tensorflow as tf
 import os
+from cytonucs_log import debug
 os.environ['TF_GPU_ALLOCATOR'] = 'cuda_malloc_async'
 
 def _total_memory_mb(visible_devices=None):
@@ -69,7 +70,7 @@ def setup_gpu(memory_limit=None, allow_growth=True, visible_devices=None):
             if allow_growth and memory_limit is None:
                 # Allow dynamic memory allocation
                 tf.config.experimental.set_memory_growth(gpu, True)
-                print(f"   ✓ Enabled memory growth for {gpu.name}")
+                debug(f"   ✓ Enabled memory growth for {gpu.name}")
 
             if memory_limit is not None:
                 # Set memory limit
@@ -77,11 +78,11 @@ def setup_gpu(memory_limit=None, allow_growth=True, visible_devices=None):
                     gpu,
                     [tf.config.LogicalDeviceConfiguration(memory_limit=memory_limit)]
                 )
-                print(f"   ✓ Set memory limit to {memory_limit} MB for {gpu.name}")
+                debug(f"   ✓ Set memory limit to {memory_limit} MB for {gpu.name}")
 
         # Verify logical devices
         logical_gpus = tf.config.list_logical_devices('GPU')
-        print(f"\n✅ Configured {len(logical_gpus)} logical GPU(s)")
+        debug(f"\n✅ Configured {len(logical_gpus)} logical GPU(s)")
 
         return gpus
 

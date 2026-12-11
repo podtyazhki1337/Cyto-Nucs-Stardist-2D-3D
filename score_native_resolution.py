@@ -59,7 +59,10 @@ def enlarge_labels(labels, factor, shape):
 
 
 def score(config_path, weights, splits=('val', 'test'), native=None):
+    from cytonucs_log import quiet_libraries, quiet_startup
+    quiet_startup()
     import tensorflow as tf
+    quiet_libraries()
     for gpu in tf.config.list_physical_devices('GPU'):
         tf.config.experimental.set_memory_growth(gpu, True)
     from stardist.matching import matching

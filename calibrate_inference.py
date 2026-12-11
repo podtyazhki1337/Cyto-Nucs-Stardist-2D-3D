@@ -25,7 +25,10 @@ def main():
     parser.add_argument('--budget', type=float, default=300.0, help='seconds, as at the end of training')
     args = parser.parse_args()
     os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+    from cytonucs_log import quiet_libraries, quiet_startup
+    quiet_startup()
     import tensorflow as tf
+    quiet_libraries()
     for gpu in tf.config.list_physical_devices('GPU'):
         tf.config.experimental.set_memory_growth(gpu, True)
     from cytonucs_calibration import calibrate_after_training

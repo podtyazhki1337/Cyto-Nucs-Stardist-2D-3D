@@ -7,6 +7,7 @@ from stardist.models import Config2D, Config3D
 import numpy as np
 import json
 from pathlib import Path
+from cytonucs_log import debug
 
 
 # Settings of the method: the same in every configuration of the paper (2D and 3D), so the configuration template
@@ -435,7 +436,7 @@ class CytoNucsConfig:
         self._build_rays()
 
         if kwargs:
-            print(f"⚠️ DEBUG: kwargs contains: {list(kwargs.keys())}")
+            debug(f"⚠️ DEBUG: kwargs contains: {list(kwargs.keys())}")
         # Store additional kwargs
         for k, v in kwargs.items():
             if k not in ['prob_thresh_nucleus', 'prob_thresh_cytoplasm',

@@ -29,6 +29,7 @@ import tifffile
 from scipy import ndimage as ndi
 
 from score_native_resolution import TAUS, enlarge_labels, native_dataset
+from cytonucs_log import debug
 
 LEVEL_FILES = {'nucleus': 'nucleus_masks', 'cytoplasm': 'cytoplasm_masks'}
 
@@ -61,7 +62,10 @@ def objects_in_block(labels, block, window):
 
 def evaluate(config_path, weights, splits=('test', 'val'), margin=192, save=None, gates=None, mask_thresholds=None,
              thresholds=None, tta=False):
+    from cytonucs_log import quiet_libraries, quiet_startup
+    quiet_startup()
     import tensorflow as tf
+    quiet_libraries()
     for gpu in tf.config.list_physical_devices('GPU'):
         if int(os.environ.get('GPU_MEMORY_LIMIT_MB', 0) or 0):          # a cap when the queue shares the GPU
             tf.config.set_logical_device_configuration(
@@ -99,7 +103,7 @@ def evaluate(config_path, weights, splits=('test', 'val'), margin=192, save=None
             model.loaded_quality_gates = {k: v for k, v in merged.items() if v is not None}
         if mask_thresholds:
             model.loaded_mask_thresholds = dict(getattr(model, 'loaded_mask_thresholds', None) or {}, **mask_thresholds)
-        print('gates', getattr(model, 'loaded_quality_gates', None), 'mask thresholds', getattr(model, 'loaded_mask_thresholds', None), flush=True)
+        debug('gates', getattr(model, 'loaded_quality_gates', None), 'mask thresholds', getattr(model, 'loaded_mask_thresholds', None), flush=True)
         inference = raw['inference']
         predictor = CytoNucsPredictor(model=model, config=cfg, prob_thresh_nucleus=inference['prob_thresh_nucleus'],
                                       prob_thresh_cytoplasm=inference['prob_thresh_cytoplasm'], nms_thresh=inference['nms_thresh'])
@@ -113,7 +117,7 @@ def evaluate(config_path, weights, splits=('test', 'val'), margin=192, save=None
             for head in ('nucleus', 'cytoplasm'):
                 if isinstance(chosen.get('mask_thresh_' + head), (int, float)):
                     setattr(cfg, 'mask_thresh_' + head, float(chosen['mask_thresh_' + head]))
-            print('thresholds', chosen, flush=True)
+            debug('thresholds', chosen, flush=True)
         cfg.tta_flips = bool(tta) or bool(getattr(cfg, 'tta_flips', False))
         runner = SimpleNamespace(model=predictor.model)
         channels = int(getattr(cfg, 'n_image_channels', cfg.n_channel_in))
