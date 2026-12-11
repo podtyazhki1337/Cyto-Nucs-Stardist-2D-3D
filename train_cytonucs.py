@@ -4,13 +4,16 @@ Main Training Script for CytoNucs StarDist
 Reads configuration from config_cytonucs.json
 Similar logic to original train.py
 """
+import sys
+
+import cytonucs_log
+cytonucs_log.quiet_startup('--verbose' in sys.argv)
 import numpy as np
 from cytonucs_runtime import write_instance_mask
 import tensorflow as tf
 from pathlib import Path
 import json
 import sys
-from tqdm import tqdm
 from cytonucs_gpu_setup import setup_gpu, print_gpu_info
 # Import CytoNucs modules
 from cytonucs_config import CytoNucsConfig, read_config, auto_inference_keys, resolve_auto_inference
@@ -24,6 +27,7 @@ from cytonucs_data_generator import (
 from cytonucs_trainer import CytoNucsTrainer, DiceCallback
 from cytonucs_inference import CytoNucsPredictor, compute_jtpr, load_gt_assignments
 import tifffile
+from cytonucs_log import debug, progress, quiet_libraries, set_verbose, verbose
 
 def load_config(config_path='config_cytonucs.json'):
     """Configuration of a run from its JSON file, normalised (cytonucs_config.read_config)."""
@@ -47,7 +51,7 @@ def run_inference_only(config_dict, config_path):
     # ========== GPU SETUP ==========
     use_gpu = config_dict['model'].get('use_gpu', False)
     if use_gpu:
-        print("\n🔧 Configuring GPU for inference...")
+        debug("\n🔧 Configuring GPU for inference...")
         gpu_config = config_dict.get('gpu_config', {})
         gpus = setup_gpu(
             memory_limit=gpu_config.get('memory_limit', None),
@@ -81,7 +85,7 @@ def run_inference_only(config_dict, config_path):
             and model.loaded_mask_thresholds is None):
         raise ValueError(f'{checkpoint_path} has no calibrated mask thresholds: run this config with '
                          '"mode": "calibrate" (or finish training), or set numeric mask_thresh_nucleus/cytoplasm')
-    print("✅ Model loaded")
+    debug("✅ Model loaded")
 
     # ========== Loaders / helpers ==========
     def _load_volume(path):
@@ -111,7 +115,7 @@ def run_inference_only(config_dict, config_path):
     if split_info_path.exists():
         with open(split_info_path, 'r') as f:
             rescale_factor = json.load(f).get('rescale_factor', 1.0)
-    print(f"📐 Rescale factor from preprocessing: {rescale_factor:.3f}")
+    debug(f"📐 Rescale factor from preprocessing: {rescale_factor:.3f}")
 
     # ========== Find images ==========
     def find_all_images(path):
@@ -143,7 +147,7 @@ def run_inference_only(config_dict, config_path):
         nucleus_mask_files.extend(_nu)
         cytoplasm_mask_files.extend(_cy)
         split_of_file.extend([split] * len(_im))
-        print(f"📂 Loaded {len(_im)} images from {split}")
+        debug(f"📂 Loaded {len(_im)} images from {split}")
 
     if len(image_files) == 0:
         print(f"❌ No images in the splits {eval_splits} "
@@ -154,9 +158,9 @@ def run_inference_only(config_dict, config_path):
         f"Mismatch: {len(image_files)} img, {len(nucleus_mask_files)} nuc, {len(cytoplasm_mask_files)} cyto"
 
     print(f"\n📊 Total images for inference: {len(image_files)}")
-    print(f"\nINFERENCE Database ({', '.join(eval_splits)}):")
+    debug(f"\nINFERENCE Database ({', '.join(eval_splits)}):")
     for idx, im_file in enumerate(image_files):
-        print(f"{idx}\t{im_file.name}\t[{split_of_file[idx]}]")
+        debug(f"{idx}\t{im_file.name}\t[{split_of_file[idx]}]")
 
     # ========== Create Predictor ==========
     predictor = CytoNucsPredictor(
@@ -166,7 +170,7 @@ def run_inference_only(config_dict, config_path):
         prob_thresh_cytoplasm=config_dict['inference'].get('prob_thresh_cytoplasm', 0.4),
         nms_thresh=config_dict['inference'].get('nms_thresh', 0.3)
     )
-    print(f"Predictor initialized: prob_nuc={predictor.prob_thresh_nucleus}, "
+    debug(f"Predictor initialized: prob_nuc={predictor.prob_thresh_nucleus}, "
           f"prob_cyto={predictor.prob_thresh_cytoplasm}, nms={predictor.nms_thresh}")
 
 
@@ -191,10 +195,10 @@ def run_inference_only(config_dict, config_path):
     pred_assignments = []
     gt_assignments = [load_gt_assignments(f) for f in nucleus_mask_files]
     _n_gt = sum(1 for a in gt_assignments if a is not None)
-    print(f"📎 Annotated nucleus -> cell pairs found for {_n_gt}/{len(gt_assignments)} volumes"
+    debug(f"📎 Annotated nucleus -> cell pairs found for {_n_gt}/{len(gt_assignments)} volumes"
           + ("" if _n_gt == len(gt_assignments)
              else "; the others are derived by overlap"))
-    for i in tqdm(range(len(image_files)), desc=f"Inference on {dataset_name}"):
+    for i in progress(range(len(image_files)), desc=f"Inference on {dataset_name}"):
         img_path = image_files[i]
         nuc_mask_path = nucleus_mask_files[i]
         cyto_mask_path = cytoplasm_mask_files[i]
@@ -206,13 +210,13 @@ def run_inference_only(config_dict, config_path):
         cytoplasm_gt = np.asarray(imageio.volread(str(cyto_mask_path)))
 
         if i == 0:
-            print(f"\n  📊 First image: {img_path.name}")
-            print(f"    img {img.shape} {img.dtype} range[{img.min()},{img.max()}]")
-            print(f"    nuc GT {nucleus_gt.shape} "
+            debug(f"\n  📊 First image: {img_path.name}")
+            debug(f"    img {img.shape} {img.dtype} range[{img.min()},{img.max()}]")
+            debug(f"    nuc GT {nucleus_gt.shape} "
                   f"({len(np.unique(nucleus_gt)) - 1} obj), "
                   f"cyto GT {cytoplasm_gt.shape} "
                   f"({len(np.unique(cytoplasm_gt)) - 1} obj)")
-            print(f"    patch {patch_size}")
+            debug(f"    patch {patch_size}")
 
         img_normalized = _to_model_input(img)
 
@@ -256,7 +260,7 @@ def run_inference_only(config_dict, config_path):
                 )
 
             if i == 0:
-                print(
+                debug(
                     f"  🔲 Using tiling: "
                     f"{n_tiles}"
                 )
@@ -301,14 +305,14 @@ def run_inference_only(config_dict, config_path):
             from collections import Counter
             _cnt = Counter(l for l in _lab if l > 0)
             _dup = {k: v for k, v in _cnt.items() if v > 1}
-            print(f"  [gt-diag] prompts {len(_lab)}: "
+            debug(f"  [gt-diag] prompts {len(_lab)}: "
                   f"on background {sum(1 for l in _lab if l == 0)}, "
                   f"on {len(_cnt)} distinct GT nuclei, "
                   f"duplicates (>1 prompt per nucleus) {len(_dup)}"
                   + (f", counts {sorted(_dup.values(), reverse=True)[:8]}" if _dup else ""))
         sd_n = _semantic_dice(nucleus_gt, nucleus_pred)
         sd_c = _semantic_dice(cytoplasm_gt, cytoplasm_pred)
-        print(f"  [{i}] semantic Dice  nuc={sd_n:.3f} cyto={sd_c:.3f} | "
+        debug(f"  [{i}] semantic Dice  nuc={sd_n:.3f} cyto={sd_c:.3f} | "
               f"ids pred nuc={len(np.unique(nucleus_pred))-1} cyto={len(np.unique(cytoplasm_pred))-1} | "
               f"GT nuc={len(np.unique(nucleus_gt))-1} cyto={len(np.unique(cytoplasm_gt))-1}")
 
@@ -327,7 +331,7 @@ def run_inference_only(config_dict, config_path):
             filename=f"prediction_{i:04d}_{img_path.stem}.png")
 
     # ========== Metrics ==========
-    print("\n📊 Computing metrics...")
+    debug("\n📊 Computing metrics...")
     mean_dice_nucleus = np.mean([compute_dice(g, p) for g, p in zip(y_true_nucleus, y_pred_nucleus)])
     mean_dice_cytoplasm = np.mean([compute_dice(g, p) for g, p in zip(y_true_cytoplasm, y_pred_cytoplasm)])
 
@@ -350,19 +354,19 @@ def run_inference_only(config_dict, config_path):
     # Breakdown: tells missed objects from found ones with too low an IoU. A drop of the accuracy between 0.5 and
     # 0.6 means systematically wrong mask sizes; a low accuracy already at 0.5 means missed objects.
     s_n, s_c = stats_nuc[0], stats_cyto[0]
-    print(f"  @IoU=0.5 nucleus:   TP={s_n.tp} FP={s_n.fp} FN={s_n.fn} "
+    debug(f"  @IoU=0.5 nucleus:   TP={s_n.tp} FP={s_n.fp} FN={s_n.fn} "
           f"P={s_n.precision:.3f} R={s_n.recall:.3f}")
-    print(f"  @IoU=0.5 cytoplasm: TP={s_c.tp} FP={s_c.fp} FN={s_c.fn} "
+    debug(f"  @IoU=0.5 cytoplasm: TP={s_c.tp} FP={s_c.fp} FN={s_c.fn} "
           f"P={s_c.precision:.3f} R={s_c.recall:.3f}")
-    print(f"  accuracy(tau) nucleus:   "
+    debug(f"  accuracy(tau) nucleus:   "
           f"{' '.join(f'{t:.2f}:{a:.3f}' for t, a in zip(taus, acc_nuc))}")
-    print(f"  accuracy(tau) cytoplasm: "
+    debug(f"  accuracy(tau) cytoplasm: "
           f"{' '.join(f'{t:.2f}:{a:.3f}' for t, a in zip(taus, acc_cyto))}")
     # compute_dice averages over the matched pairs (IoU > 0.5) only and does not penalise misses.
-    print(f"  instance Dice over: nucleus {s_n.tp}/{s_n.tp + s_n.fn} pairs, "
+    debug(f"  instance Dice over: nucleus {s_n.tp}/{s_n.tp + s_n.fn} pairs, "
           f"cytoplasm {s_c.tp}/{s_c.tp + s_c.fn} pairs")
 
-    print("\n  Computing JTPR...")
+    debug("\n  Computing JTPR...")
     jtpr_values, joint_tp_total, total_pairs_total = [], 0, 0
     interior_tp, interior_pairs = 0, 0
     for idx_img, (nuc_pred, cyto_pred, nuc_gt, cyto_gt) in enumerate(zip(
@@ -387,8 +391,8 @@ def run_inference_only(config_dict, config_path):
     print(f"  Nucleus   | Dice: {mean_dice_nucleus:.4f} | AP: {ap_nucleus:.4f} (AP@50: {ap50_nucleus:.4f})")
     print(f"  Cytoplasm | Dice: {mean_dice_cytoplasm:.4f} | AP: {ap_cytoplasm:.4f} (AP@50: {ap50_cytoplasm:.4f})")
     print(f"  JTPR      | Mean: {mean_jtpr:.4f} | Global: {global_jtpr:.4f} ({joint_tp_total}/{total_pairs_total})")
-    print(f"  Matched nuclei={s_n.tp}, matched cells={s_c.tp}; one cell can support multiple pairs")
-    print(f"  JTPR interior (no XY-face GT): {interior_tp}/{interior_pairs}")
+    debug(f"  Matched nuclei={s_n.tp}, matched cells={s_c.tp}; one cell can support multiple pairs")
+    debug(f"  JTPR interior (no XY-face GT): {interior_tp}/{interior_pairs}")
     print("=" * 60)
 
     results = {
@@ -540,7 +544,7 @@ def run_threshold_optimization(config_dict, config_path):
         val_nuc.append(np.asarray(imageio.volread(str(f_n))))
         val_cyto.append(np.asarray(imageio.volread(str(f_c))))
         val_asg.append(load_gt_assignments(f_n))
-        print(f"   {f_img.name}: {val_images[-1].shape}, "
+        debug(f"   {f_img.name}: {val_images[-1].shape}, "
               f"GT nuc={len(np.unique(val_nuc[-1])) - 1} cyto={len(np.unique(val_cyto[-1])) - 1}"
               f"{'' if val_asg[-1] is None else f', GT pairs={len(val_asg[-1])}'}")
 
@@ -672,7 +676,7 @@ def main(config_path='config_cytonucs.json'):
     use_gpu = config_dict['model'].get('use_gpu', False)
 
     if use_gpu:
-        print("\n🔧 Configuring GPU...")
+        debug("\n🔧 Configuring GPU...")
         gpu_config = config_dict.get('gpu_config', {})
 
         gpus = setup_gpu(
@@ -682,7 +686,8 @@ def main(config_path='config_cytonucs.json'):
         )
 
         if gpus:
-            print_gpu_info()
+            if verbose():
+                print_gpu_info()
         else:
             print("\n⚠️  No GPU detected, but use_gpu=True in config")
             print("   Training will continue on CPU")
@@ -758,7 +763,7 @@ def main(config_path='config_cytonucs.json'):
         })
 
     # ========== Data Generators ==========
-    print("\nSetting up data generators...")
+    debug("\nSetting up data generators...")
 
     # Augmenter
     augmenter = cytonucs_augmenter_3d if model_config.ndim == 3 else cytonucs_augmenter_2d
@@ -835,7 +840,7 @@ def main(config_path='config_cytonucs.json'):
                                               seed=int(model_config.seed))
 
     # ========== Build Model ==========
-    print("\nBuilding model...")
+    debug("\nBuilding model...")
 
     model = build_cytonucs_model(
         config=model_config,
@@ -843,8 +848,8 @@ def main(config_path='config_cytonucs.json'):
         basedir=config_dict['output']['basedir']
     )
 
-    print("\n=== MODEL INITIALIZATION DEBUG ===")
-    for var in model.keras_model.trainable_variables:
+    debug("\n=== MODEL INITIALIZATION DEBUG ===")
+    for var in (model.keras_model.trainable_variables if verbose() else []):
         if 'dist_linear' in var.name or 'dist_relu' in var.name:
             w = var.numpy()
             print(f"{var.name}: shape={var.shape}")
@@ -875,7 +880,7 @@ def main(config_path='config_cytonucs.json'):
             if history_file.exists():
                 with open(history_file, 'r') as f:
                     loaded_history = json.load(f)
-                print(f"   Loaded history: {len(loaded_history.get('train_loss', []))} epochs")
+                debug(f"   Loaded history: {len(loaded_history.get('train_loss', []))} epochs")
         else:
             raise FileNotFoundError(f"Resume checkpoint not found: {checkpoint_path}")
     init_weights = config_dict['training'].get('init_weights')
@@ -890,8 +895,11 @@ def main(config_path='config_cytonucs.json'):
         model.loaded_quality_gates = None
         model.loaded_mask_thresholds = None
         print(f'Initial weights (fine-tuning from epoch 0 with a new optimizer): {init_weights}')
-    print("\nModel Summary:")
-    model.summary()
+    if verbose():
+        print("\nModel Summary:")
+        model.summary()
+    else:
+        print(f"Model: {model.keras_model.count_params():,} parameters")
 
     # Check FOV vs median object size
     # fov = np.array(model._axes_tile_overlap('ZYX') if model_config.ndim == 3 else model._axes_tile_overlap('YX'))
@@ -902,7 +910,7 @@ def main(config_path='config_cytonucs.json'):
     #     print("⚠️  WARNING: median object size larger than field of view of the neural network.")
 
     # ========== Training Setup ==========
-    print("\nSetting up training...")
+    debug("\nSetting up training...")
 
     # Loss function
     loss_fn = CytoNucsLoss(model_config)
@@ -965,7 +973,7 @@ def main(config_path='config_cytonucs.json'):
     if 'loaded_history' in locals():
         from cytonucs_runtime import align_training_history
         trainer.history = align_training_history(loaded_history, start_epoch)
-        print(f"✓ Restored training history")
+        debug(f"✓ Restored training history")
 
     # Callbacks
     callbacks = []
@@ -1137,10 +1145,7 @@ def main(config_path='config_cytonucs.json'):
         for key, value in calibrated.items():
             setattr(model_config, key, value)
     # ========== Threshold Optimization ==========
-
-    print("\n" + "=" * 60)
-    print("Optimizing thresholds...")
-    print("=" * 60 + "\n")
+    # (the optimisation itself runs below only with evaluation.optimize_thresholds)
 
     # Create predictor
     predictor = CytoNucsPredictor(
@@ -1182,7 +1187,7 @@ def main(config_path='config_cytonucs.json'):
     # counts the annotated pairs.
     val_assignments_gt = []
 
-    print(
+    debug(
         "\nLoading FULL validation volumes..."
     )
 
@@ -1221,7 +1226,7 @@ def main(config_path='config_cytonucs.json'):
         val_assignments_gt.append(
             sample.get('assignments')
         )
-        print(
+        debug(
             f"   {val_filenames[-1]}: "
             f"{img.shape}, "
             f"GT nuc="
@@ -1335,11 +1340,11 @@ def main(config_path='config_cytonucs.json'):
     jtpr_counts = []
 
     # Predict on validation set
-    print("Computing predictions...")
+    debug("Computing predictions...")
     predictions_nucleus = []
     predictions_cytoplasm = []
 
-    for i, img in enumerate(tqdm(val_images)):
+    for i, img in enumerate(progress(val_images, desc='Final validation')):
         nuc_pred, cyto_pred, details = _predict_full_validation(predictor,img)
         predictions_nucleus.append(nuc_pred)
         predictions_cytoplasm.append(cyto_pred)
@@ -1362,7 +1367,7 @@ def main(config_path='config_cytonucs.json'):
                                 if i < len(val_assignments_gt) else None))
             jtpr_scores.append(jtpr)
             jtpr_counts.append(jtpr_details)
-            print(f"    JTPR details: {jtpr_details}")
+            debug(f"    JTPR details: {jtpr_details}")
         # Save predictions if requested
         if config_dict['evaluation']['save_predictions']:
             import imageio.v2 as imageio
@@ -1541,8 +1546,13 @@ if __name__ == '__main__':
         default='config_cytonucs.json',
         help='Path to configuration JSON file (default: config_cytonucs.json)'
     )
+    parser.add_argument('--verbose', action='store_true',
+                        help='print the diagnostics of every step (also: CYTONUCS_LOG=debug)')
 
     args = parser.parse_args()
+    if args.verbose:
+        set_verbose()
+    quiet_libraries()
 
     if not Path(args.config).exists():
         print(f"Error: Config file not found: {args.config}")

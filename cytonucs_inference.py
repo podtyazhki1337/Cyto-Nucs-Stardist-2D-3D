@@ -9,6 +9,7 @@ import tensorflow as tf
 import tifffile
 from cytonucs_geometry import architecture_plan, detection_receptive_field, pad_to_multiple, fixed_window_plan
 from cytonucs_fine_mask import fine_window_arrays
+from cytonucs_log import debug, warn_once
 from cytonucs_postprocess import (upsample_grid, prompt_component, mask_candidate, local_prompt_mask,
                                  assemble_masks, assign_final_masks, drop_small_instances)
 
@@ -1261,8 +1262,8 @@ def predict_instances_prompted(model, config, img_full, nuc_coords, nuc_probs,
             model.stage_seconds[stage] = model.stage_seconds.get(stage, 0.0) + seconds
     if verbose:
         import json
-        print('[refinement diagnostics] ' + json.dumps(diagnostics, sort_keys=True))
-        print(f'[refinement mask] nucleus={ns} cytoplasm={cs} pairs={len(pairs)} '
+        debug('[refinement diagnostics] ' + json.dumps(diagnostics, sort_keys=True))
+        debug(f'[refinement mask] nucleus={ns} cytoplasm={cs} pairs={len(pairs)} '
               f'feature forwards={feature_runs}, prompt forwards={runs}')
     # The nested functions above refer to each other, so the locals of this call form a reference cycle that only a
     # full garbage collection frees (13 GB of GPU memory over a few hundred 2D images once gc.collect() was
@@ -1629,7 +1630,7 @@ class CytoNucsPredictor:
         if (thresholds is None and 'auto' in (self.config.mask_thresh_nucleus, self.config.mask_thresh_cytoplasm)
                 and not getattr(self, '_mask_threshold_warning', False)):
             self._mask_threshold_warning = True
-            print('  ⚠️  mask_thresh_*=auto: checkpoint has no calibrated mask thresholds; '
+            warn_once('mask_thresh_auto', '  ⚠️  mask_thresh_*=auto: checkpoint has no calibrated mask thresholds; '
                   f'using mask_thresh={self.config.mask_thresh}')
         return thresholds
 
@@ -1641,7 +1642,7 @@ class CytoNucsPredictor:
         if (gates is None and self.config.mask_quality_min == 'auto'
                 and not getattr(self, '_quality_gate_warning', False)):
             self._quality_gate_warning = True
-            print('  ⚠️  mask_quality_min=auto: checkpoint has no calibrated quality gates; '
+            warn_once('mask_quality_auto', '  ⚠️  mask_quality_min=auto: checkpoint has no calibrated quality gates; '
                   'masks are not gated')
         return gates
 
@@ -1659,7 +1660,7 @@ class CytoNucsPredictor:
         labels, coords, probs, dists, removed = group_by_center_votes(
             labels, coords, probs, dists, offsets[head], grid, float(self.config.center_vote_radius))
         if removed:
-            print(f'  [{head}] centre votes: {removed} candidates joined to another of the same object')
+            debug(f'  [{head}] centre votes: {removed} candidates joined to another of the same object')
         return labels, coords, probs, dists
 
     def _apply_semantic(self, nucleus_instances, cytoplasm_instances, semantic, grids):
@@ -1678,7 +1679,7 @@ class CytoNucsPredictor:
             drop = [k for k, v in scores[head].items() if v < minimum] if minimum and not audited else []
             out[head] = np.where(np.isin(labels, drop), 0, labels).astype(labels.dtype) if drop else labels
             if drop:
-                print(f'  [{head}] semantic gate {minimum}: removed {len(drop)} of {len(scores[head])} objects')
+                debug(f'  [{head}] semantic gate {minimum}: removed {len(drop)} of {len(scores[head])} objects')
         self._last_semantic_scores = scores
         return out['nucleus'], out['cytoplasm']
 
@@ -1768,7 +1769,7 @@ class CytoNucsPredictor:
             if len(cache) > 8:
                 cache.popitem(last=False)
             if not any_shape:
-                print(f"    [graph] tracing for shape {key}")
+                debug(f"    [graph] tracing for shape {key}")
         cache.move_to_end(key)
         return fn(tf.convert_to_tensor(x, tf.float32))
 
@@ -1925,17 +1926,17 @@ class CytoNucsPredictor:
             else int(np.clip(n_tiles[a], 1, max(1, padded[a] // block_sizes[a])))
             for a in range(nd))
 
-        print(f"  Detection RF={rf_detection}, required context={context}, "
+        debug(f"  Detection RF={rf_detection}, required context={context}, "
               f"block_sizes={block_sizes}")
-        print(f"  Axes: fixed {fixed_axes} -> windows of "
+        debug(f"  Axes: fixed {fixed_axes} -> windows of "
               f"train_patch, overlapping; free {free_axes} -> tile_iterator, "
               f"overlap="
               f"{tuple(n_block_overlaps[a] * block_sizes[a] for a in free_axes)} px")
         for a in fixed_axes:
-            print(f"    axis {a}: n={img_shape[a]}, train={_tp[a]}, "
+            debug(f"    axis {a}: n={img_shape[a]}, train={_tp[a]}, "
                   f"windows={len(fixed_plans[a])}")
             for i, (s0, sz, d0, d1) in enumerate(fixed_plans[a]):
-                print(f"      #{i}: src={s0}:{s0 + sz} -> dst={d0}:{d1}")
+                debug(f"      #{i}: src={s0}:{s0 + sz} -> dst={d0}:{d1}")
 
         # ============================================================
         # OUTPUT MAPS
@@ -2121,7 +2122,7 @@ class CytoNucsPredictor:
                 f"No automatic splitting: increase n_tiles on the free axes "
                 f"{free_axes}. Error: {type(e).__name__}: {e}") from e
 
-        print(f"  ✅ StarDist tiling complete: {tiles_done} model forwards")
+        debug(f"  ✅ StarDist tiling complete: {tiles_done} model forwards")
 
         # ============================================================
         # COVERAGE CHECK
@@ -2136,10 +2137,10 @@ class CytoNucsPredictor:
                 _maps += [m[_h] for m in (semantic_full, votes_full) if m is not None]
                 for _m in _maps:
                     _m /= (_cov[..., None] if _m.ndim > nd else _cov)
-            print(f"  blended windows: weight sum min nucleus={float(cov_nuc.min()):.3f}, cytoplasm={float(cov_cyto.min()):.3f}")
+            debug(f"  blended windows: weight sum min nucleus={float(cov_nuc.min()):.3f}, cytoplasm={float(cov_cyto.min()):.3f}")
         for _tag, _cov in (() if blend else (('nucleus', cov_nuc), ('cytoplasm', cov_cyto))):
             _mn_cov, _mx_cov = int(_cov.min()), int(_cov.max())
-            print(f"  coverage[{_tag}]: min={_mn_cov}, max={_mx_cov}")
+            debug(f"  coverage[{_tag}]: min={_mn_cov}, max={_mx_cov}")
             if _mn_cov != 1 or _mx_cov != 1:
                 raise RuntimeError(
                     f"Tiling coverage broken for {_tag}: min={_mn_cov}, "
@@ -2168,26 +2169,26 @@ class CytoNucsPredictor:
             votes_full = dict(nucleus=_crop(votes_full['nucleus'], nuc_grid, rays=True),
                               cytoplasm=_crop(votes_full['cytoplasm'], cyto_grid, rays=True))
 
-        print(f"  nucleus_dist: [{nucleus_dist_full.min():.1f}, "
+        debug(f"  nucleus_dist: [{nucleus_dist_full.min():.1f}, "
               f"{nucleus_dist_full.max():.1f}] px")
-        print(f"  cytoplasm_dist: [{cytoplasm_dist_full.min():.1f}, "
+        debug(f"  cytoplasm_dist: [{cytoplasm_dist_full.min():.1f}, "
               f"{cytoplasm_dist_full.max():.1f}] px")
 
         _thr = float(self.prob_thresh_cytoplasm)
         if nd == 3:
             _z_frac = [float((cytoplasm_prob_full[z] > _thr).mean())
                        for z in range(cytoplasm_prob_full.shape[0])]
-            print(f"  [cyto prob > {_thr:.2f} by Z] "
+            debug(f"  [cyto prob > {_thr:.2f} by Z] "
                   + ", ".join(f"{z}:{v:.3f}" for z, v in enumerate(_z_frac)))
         else:
-            print(f"  [cyto prob > {_thr:.2f}] "
+            debug(f"  [cyto prob > {_thr:.2f}] "
                   f"{float((cytoplasm_prob_full > _thr).mean()):.3f}")
 
         # ============================================================
         # CANONICAL NMS
         # ============================================================
 
-        print(f"  [nucleus] Proposal mode: {self.config.proposal_mode}")
+        debug(f"  [nucleus] Proposal mode: {self.config.proposal_mode}")
         self._current_type = 'nucleus'
         nucleus_instances = self._stardist_postprocess(
             nucleus_prob_full, nucleus_dist_full,
@@ -2197,7 +2198,7 @@ class CytoNucsPredictor:
             'nucleus', nucleus_instances, self._last_coords, self._last_probs, self._last_dists, votes_full, nuc_grid)
         residual = dict(nucleus=self._last_residual)
 
-        print(f"  [cytoplasm] Proposal mode: {self.config.proposal_mode}")
+        debug(f"  [cytoplasm] Proposal mode: {self.config.proposal_mode}")
         self._current_type = 'cytoplasm'
         cytoplasm_instances = self._stardist_postprocess(
             cytoplasm_prob_full, cytoplasm_dist_full,
@@ -2242,7 +2243,7 @@ class CytoNucsPredictor:
                 candidate_sink=getattr(self, '_refinement_candidate_sink', None),
                 residual=residual)
         else:
-            print("  ⚠️ No nuclei and no cells -> no prompted refinement")
+            debug("  ⚠️ No nuclei and no cells -> no prompted refinement")
             self._prompt_assignments = None
         nucleus_instances, cytoplasm_instances = self._apply_semantic(
             nucleus_instances, cytoplasm_instances, semantic_full, dict(nucleus=nuc_grid, cytoplasm=cyto_grid))
@@ -2397,7 +2398,7 @@ class CytoNucsPredictor:
                 candidate_sink=getattr(self, '_refinement_candidate_sink', None),
                 residual=residual)
         else:
-            print("  ⚠️  No nuclei and no cells -> no prompted refinement; "
+            debug("  ⚠️  No nuclei and no cells -> no prompted refinement; "
                   "the StarDist polygons are returned.")
             self._prompt_assignments = None
         nucleus_instances, cytoplasm_instances = self._apply_semantic(
@@ -2605,7 +2606,7 @@ class CytoNucsPredictor:
         proposal_audits = getattr(self, '_refinement_stage_audit', None)
         proposal_observer = proposal_audits.get(obj_type) if proposal_audits is not None else None
         if n_raw == 0 and proposal_observer is None:
-            print(
+            debug(
                 f"  [{obj_type}] No objects detected "
                 f"(prob_thresh={prob_thresh:.2f})"
             )
@@ -2666,7 +2667,7 @@ class CytoNucsPredictor:
                     coords=(residual[order_r] * np.asarray(grid)[None, :]).astype(np.float32),
                     probs=r_prob[order_r],
                     dists=np.maximum(dist[sel_r].astype(np.float32), 1e-3)[order_r])
-            print(f"  [{obj_type}] residual peaks (win={tuple(fine)}): {len(residual)}")
+            debug(f"  [{obj_type}] residual peaks (win={tuple(fine)}): {len(residual)}")
 
         def record_proposals(selected):
             if proposal_observer is not None:
@@ -2677,7 +2678,7 @@ class CytoNucsPredictor:
 
         if len(candidates) == 0:
             record_proposals(candidates)
-            print(
+            debug(
                 f"  [{obj_type}] "
                 f"No candidates after preselection"
             )
@@ -2688,7 +2689,7 @@ class CytoNucsPredictor:
         if len(candidates) > _cap:
             _v = prob[tuple(candidates[:, a] for a in range(self.ndim))]
             candidates = candidates[np.argsort(_v)[::-1][:_cap]]
-            print(f"  [{obj_type}] candidates capped at {_cap}")
+            debug(f"  [{obj_type}] candidates capped at {_cap}")
 
         # ============================================================
         # CANDIDATE DATA
@@ -2732,7 +2733,7 @@ class CytoNucsPredictor:
             candidate_points[order]
         )
 
-        print(
+        debug(
             f"  [{obj_type}] "
             f"{n_raw} threshold candidates "
             f"-> {len(candidate_points)} preselected "
@@ -2821,14 +2822,14 @@ class CytoNucsPredictor:
         )
 
         if len(coord_full) == 0:
-            print(
+            debug(
                 f"  [{obj_type}] "
                 f"NMS retained 0"
             )
 
             return _empty()
 
-        print(
+        debug(
             f"  [{obj_type}] "
             f"sparse NMS retained "
             f"{len(coord_full)}"
@@ -2842,7 +2843,7 @@ class CytoNucsPredictor:
             dists.max(axis=1)
         )
 
-        print(
+        debug(
             f"  [{obj_type}] "
             f"dist at peaks: "
             f"median_max_ray="
@@ -2896,7 +2897,7 @@ class CytoNucsPredictor:
                 )
             )
 
-            print(
+            debug(
                 f"    ✅ Rendered "
                 f"{len(np.unique(instances)) - 1} "
                 f"instances"
@@ -2964,9 +2965,9 @@ class CytoNucsPredictor:
         )
 
         # For debugging/validation
-        print(f"  Assigned {len(assignments)} nuclei to cells")
+        debug(f"  Assigned {len(assignments)} nuclei to cells")
         if len(unassigned) > 0:
-            print(f"  {len(unassigned)} nuclei without a cell (kept)")
+            debug(f"  {len(unassigned)} nuclei without a cell (kept)")
 
         return nucleus_instances, cytoplasm_instances
 
@@ -3735,7 +3736,7 @@ def process_single_image(predictor, image_path, output_dir,
     # Load image
     from cytonucs_runtime import read_model_image
     img = read_model_image(image_path, predictor.ndim, predictor.config.n_channel_in)
-    print(f"  Shape: {img.shape}")
+    debug(f"  Shape: {img.shape}")
 
     # Load GT if available
     nucleus_gt = None
@@ -3745,21 +3746,21 @@ def process_single_image(predictor, image_path, output_dir,
         gt_nuc_path = Path(gt_nucleus_dir) / image_path.name
         if gt_nuc_path.exists():
             nucleus_gt = imageio.volread(gt_nuc_path)
-            print(f"  Loaded GT nucleus")
+            debug(f"  Loaded GT nucleus")
 
     if gt_cytoplasm_dir:
         gt_cyto_path = Path(gt_cytoplasm_dir) / image_path.name
         if gt_cyto_path.exists():
             cytoplasm_gt = imageio.volread(gt_cyto_path)
-            print(f"  Loaded GT cytoplasm")
+            debug(f"  Loaded GT cytoplasm")
 
     # Run inference, with the tiling of run_inference_only (a volume larger than the patch needs it).
-    print("  Predicting...")
+    debug("  Predicting...")
     _patch = tuple(int(p) for p in predictor.config.train_patch_size)
     _shp = img.shape[:predictor.ndim]
     if any(s > p for s, p in zip(_shp, _patch)):
         _nt = tuple(int(np.ceil(s / p)) for s, p in zip(_shp, _patch))
-        print(f"  🔲 Using tiling: {_nt}")
+        debug(f"  🔲 Using tiling: {_nt}")
         nucleus_pred, cytoplasm_pred, details = predictor._predict_with_tiling(
             img, n_tiles=_nt, normalize_img=True)
     else:
@@ -3769,7 +3770,7 @@ def process_single_image(predictor, image_path, output_dir,
     print(f"  Detected: {nucleus_pred.max()} nuclei, {cytoplasm_pred.max()} cells")
 
     # Compute metrics
-    print("  Computing metrics...")
+    debug("  Computing metrics...")
     metrics = compute_all_metrics(
         img, nucleus_pred, cytoplasm_pred,
         nucleus_gt, cytoplasm_gt, details,
@@ -3797,7 +3798,7 @@ def process_single_image(predictor, image_path, output_dir,
                              (details['cytoplasm_prob'] * 65535).astype(np.uint16))
 
         # Create visualizations
-        print("  Creating visualizations...")
+        debug("  Creating visualizations...")
 
         fig = create_comprehensive_figure(
             img, nucleus_pred, cytoplasm_pred,

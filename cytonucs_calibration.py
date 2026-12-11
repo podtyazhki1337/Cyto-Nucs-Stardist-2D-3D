@@ -25,6 +25,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from cytonucs_config import calibrated_inference_path
+from cytonucs_log import every_tenth
 
 TAUS = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
 MIN_GAIN = 1e-3
@@ -186,8 +187,9 @@ def predict_per_threshold(predictor, samples, thresholds, budget, start):
             volumes.append(dict(name=sample.get('filename', str(len(volumes))), labels=labels,
                                 gt={'nucleus': np.asarray(sample['nucleus_mask']), 'cytoplasm': np.asarray(sample['cytoplasm_mask'])},
                                 assignments=sample.get('assignments')))
-            print(f"  [inference calibration] predicted {volumes[-1]['name']} at {len(thresholds)} thresholds "
-                  f"({time.time() - start:.0f} s)")
+            if every_tenth(len(volumes) - 1, len(samples)):
+                print(f"  [inference calibration] predicted {len(volumes)}/{len(samples)} ({volumes[-1]['name']}) at "
+                      f"{len(thresholds)} thresholds ({time.time() - start:.0f} s)")
     finally:
         for key, value in saved.items():
             setattr(predictor, key, value)
@@ -234,7 +236,9 @@ def calibrate_after_training(predictor, samples, keys, budget=300.0, weights_pat
             volumes.append(dict(name=sample.get('filename', str(len(volumes))), sink=sink, shape=image.shape[:int(config.ndim)],
                                 gt={'nucleus': np.asarray(sample['nucleus_mask']), 'cytoplasm': np.asarray(sample['cytoplasm_mask'])},
                                 assignments=sample.get('assignments')))
-            print(f"  [inference calibration] predicted {volumes[-1]['name']} ({time.time() - start:.0f} s)")
+            if every_tenth(len(volumes) - 1, len(samples)):
+                print(f"  [inference calibration] predicted {len(volumes)}/{len(samples)} ({volumes[-1]['name']}, "
+                      f"{time.time() - start:.0f} s)")
     finally:
         for key, value in saved.items():
             setattr(predictor, key, value)

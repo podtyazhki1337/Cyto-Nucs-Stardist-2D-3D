@@ -3,6 +3,7 @@
 import tensorflow as tf
 import numpy as np
 from scipy.ndimage import binary_fill_holes, distance_transform_edt
+from cytonucs_log import debug
 
 class CytoNucsLoss:
     """
@@ -1312,7 +1313,7 @@ def compute_nucleus_cell_assignments(nucleus_instances, cytoplasm_instances, max
         unassigned.extend([int(nid) for nid in unassigned_nuclei])
 
     # statistics
-    print(f"  Assigned: {len(assignments)}/{len(nuc_props)} (overlap+proximity)")
+    debug(f"  Assigned: {len(assignments)}/{len(nuc_props)} (overlap+proximity)")
 
     cell_to_nuclei = defaultdict(list)
     for nuc_id, cell_id in assignments.items():
@@ -1320,7 +1321,7 @@ def compute_nucleus_cell_assignments(nucleus_instances, cytoplasm_instances, max
 
     multi_nuclear = {cid: len(nids) for cid, nids in cell_to_nuclei.items() if len(nids) > 1}
     if len(multi_nuclear) > 0:
-        print(f"    🔬 Multi-nuclear: {len(multi_nuclear)} cells (max {max(multi_nuclear.values())} nuclei/cell)")
+        debug(f"    🔬 Multi-nuclear: {len(multi_nuclear)} cells (max {max(multi_nuclear.values())} nuclei/cell)")
 
     stats = {'assigned': len(assignments), 'unassigned': len(unassigned)}
 

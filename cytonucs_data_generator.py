@@ -17,6 +17,7 @@ import json
 import random
 import shutil
 from cytonucs_losses import compute_nucleus_cell_assignments, compute_stardist_gt
+from cytonucs_log import debug
 
 
 def axial_prompt_centers(owner):
@@ -316,9 +317,9 @@ class CytoNucsDataGenerator(Sequence):
 
         self.data_pool = None
 
-        print(f'\n{subset.upper()} Database:')
+        debug(f'\n{subset.upper()} Database:')
         for idx, im_file in enumerate(self.image_files):
-            print(f'{idx}\t{im_file.name}')
+            debug(f'{idx}\t{im_file.name}')
 
         # Initial pool
         self.repool(seed=0)
@@ -330,13 +331,13 @@ class CytoNucsDataGenerator(Sequence):
         self.indices = np.arange(len(self.data_pool))
         self.on_epoch_end()
 
-        print(f"Loaded {len(self.image_files)} samples from {subset} set")
-        print(f"Pool size: {self.pool_size}, Repool frequency: {self.repool_freq}")
+        debug(f"Loaded {len(self.image_files)} samples from {subset} set")
+        debug(f"Pool size: {self.pool_size}, Repool frequency: {self.repool_freq}")
 
     def repool(self, seed=0):
         """Reload a random subset of data into memory.
         Normalisation and foreground coordinates are computed here, once per volume."""
-        print(f'Repooling (seed={seed})...')
+        debug(f'Repooling (seed={seed})...')
 
         r_ = random.Random(seed)
         sample_ids = list(range(len(self.image_files)))
@@ -427,7 +428,7 @@ class CytoNucsDataGenerator(Sequence):
                                 int(np.count_nonzero(np.unique(cytoplasm_mask)))
             })
 
-        print(f'  Loaded {len(self.data_pool)} samples into pool '
+        debug(f'  Loaded {len(self.data_pool)} samples into pool '
               f'(normalised and indexed once)')
         self._pool_seed = seed
         counts = np.array([s['object_count'] for s in self.data_pool], np.float64)
@@ -523,7 +524,7 @@ class CytoNucsDataGenerator(Sequence):
                 anchor_labels=np.array([label for _, label in anchors], np.int64), percentiles={},
                 # Counted here once: the first batches come from several prefetch threads.
                 _label_counts=dict(nucleus_mask=label_counts(nucleus), cytoplasm_mask=label_counts(cytoplasm))))
-            print(f'  Train region {name}: {len(entry["train_blocks"])} block(s), {len(anchors)} anchor object(s), '
+            debug(f'  Train region {name}: {len(entry["train_blocks"])} block(s), {len(anchors)} anchor object(s), '
                   f'{int(allowed.sum())} crop positions in XY' +
                   ('' if annotated_anchors is None else f', {len(annotated_anchors)} anchor(s) without unknown annotation'))
         counts = np.array([len(s['anchors']) for s in self.region_pool], np.float64)
@@ -1231,7 +1232,7 @@ class CytoNucsDataGenerator(Sequence):
         plt.savefig(save_path, dpi=150, bbox_inches='tight')
         plt.close()
 
-        print(f"  📊 GT comparison saved: {save_path}")
+        debug(f"  📊 GT comparison saved: {save_path}")
 
 
     def on_epoch_end(self):

@@ -233,6 +233,12 @@ The two templates are the final 2D and 3D recipes of the paper (`configs/helacyt
 every option, what to change for your data (object scale, crop size, 3D anisotropy, GPU memory) and how a
 configuration is completed by the method settings and by the training data.
 
+The console shows the configuration and the model settings at the start, gradient norms every
+`training.log_every_steps` steps, one line per epoch (training and validation loss, time), at every full validation
+the thresholds, quality gates and the AP of each level with the linked JTPR, and the calibration after training.
+`--verbose` (or `CYTONUCS_LOG=debug`) adds the internal diagnostics: tiling, proposal and refinement counts, scores
+of every validation volume, the Keras model summary and TensorFlow's own start-up messages.
+
 The run folder `output.basedir/experiment.name` (e.g. `runs/my_run/`) holds:
 
 | File | Content |
@@ -364,7 +370,7 @@ cytonucs_calibration.py      calibration of the inference settings after trainin
 cytonucs_hierarchy.py        hierarchies of three or more levels
 cytonucs_postprocess.py, cytonucs_fine_mask.py, cytonucs_mask_quality.py, cytonucs_geometry.py,
 cytonucs_containment_helper.py, cytonucs_refinement_audit.py, cytonucs_runtime.py, cytonucs_data_settings.py,
-cytonucs_gpu_setup.py        helpers
+cytonucs_gpu_setup.py, cytonucs_log.py   helpers
 configs/                     configurations of the paper's models (configs/README.md)
 docs/                        CONFIGURATION.md (every option), REPRODUCING.md (step by step), figures
 baselines/                   StarDist, HydraStarDist, Cellpose, InstanSeg and nnU-Net on the same splits
