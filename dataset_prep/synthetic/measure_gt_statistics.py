@@ -41,7 +41,11 @@ from scipy import ndimage as ndi
 EMESE = Path('data/Cytonucs_Emese_Hela')
 HELA_REGIONS = EMESE / 'patches_split_hela_xy2' / 'train_regions'
 EA_MANIFEST = EMESE / 'patches_split' / 'split_manifest.json'
-HELA_SPACING_Z = 2.5          # Z step / XY pixel at half XY resolution (model.anisotropy of the spheroid models)
+# Z step / XY pixel assumed for HeLa at half XY resolution. The released synthetic set (hela_v1) was made with 2.5; the
+# voxel size of the figshare record (3.7 um / 0.287 um) gives 12.87, the model.anisotropy of the spheroid models. Shapes
+# are measured and redrawn with the same value, so the voxel shapes follow the real masks either way; the value only
+# sets the Z extent of the blur, the nucleoli and the gap filling. 2.5 is kept so that hela_v1 is reproduced.
+HELA_SPACING_Z = 2.5
 
 K_RAYS = 64                   # rays of one slice outline
 N_MODES = 24                  # Fourier modes of log r(phi) kept: k = 0..N_MODES
@@ -1042,8 +1046,8 @@ def _v(values, digits=1):
 
 
 ASSUMPTIONS = [
-    '- The files carry no voxel size. For HeLa at half XY resolution the Z step is 2.5 XY pixels (model.anisotropy of the spheroid models); '
-    'the same is assumed for EA.hy926 (after halving XY).',
+    '- The files carry no voxel size. For HeLa at half XY resolution the Z step is taken as 2.5 XY pixels (the value of the released '
+    'synthetic set; the figshare voxel size gives 12.87); the same is assumed for EA.hy926 (after halving XY).',
     '- Nucleoli are annotated nowhere: their generator parameters are set by hand, not measured.',
     '- A nucleus belongs to a cell by the assignments file (HeLa) or by the largest overlap (EA.hy926).',
     '- Blur: the width of the image edges relative to the GT boundaries; it includes annotation inaccuracy.',

@@ -72,9 +72,12 @@ about 5.5 h for the 3D recipe (200 epochs), 17-22 h for 1000 epochs in 3D (`e_za
    and 122 px (BBBC020); `geometry.json` of a run reports these radii (`median_max_dist_*`). For much larger cells,
    downscale the images (as the paper does for the spheroid, `dataset_prep/downscale_split.py`) or enlarge the crop
    and set `inference.refinement_patch_size` to the same size.
-5. **3D.** `model.anisotropy` is the Z : Y : X voxel aspect of the volume (e.g. `[2.5, 1, 1]`). The ray directions and
-   the scale of the objects are measured on the training masks at the start of training; the anisotropy only seeds
-   them and, with `model.unet_pool_schedule: null`, chooses which axes are pooled. With few Z planes, keep Z unpooled
+5. **3D.** `model.anisotropy` is the Z : Y : X voxel aspect of the volume, the Z step over the XY pixel size (the
+   spheroid: 3.7 um / 0.287 um at half XY resolution, `[12.87, 1, 1]`; `[25.75, 1, 1]` at full resolution). Take it
+   from the voxel size, not from the shape of the objects. The ray directions and the scale of the objects are
+   measured on the training masks at the start of training; the anisotropy seeds them, sets which axes the mask
+   refinement pools (`model.refinement_pool: auto`; also the U-Net with `model.unet_pool_schedule: null`) and weights
+   Z in the distances of the neighbour-cell prompts and in the peak search of the losses. With few Z planes, keep Z unpooled
    in the first and last levels as in the template (`[[1, 2, 2], [2, 2, 2], [2, 2, 2], [1, 2, 2]]`) and
    `training.train_patch_size[0]` a multiple of 4.
 6. **Memory.** `training.image_batch_size` is the number of crops per step. On a GPU smaller than 24 GB, lower it; to
@@ -109,7 +112,7 @@ given in the column "Otherwise").
 | `ndim` | 2 / 3 | 2D images or 3D volumes |
 | `levels` | from the data | the nested levels, inner first, e.g. `["nucleus", "cytoplasm"]` or `["nucleolus", "nucleus", "cytoplasm"]` (three or more levels run as a chain of adjacent pairs) |
 | `n_channel_in` | from the data | image channels |
-| `anisotropy` | [1, 1] / [2.5, 1, 1] | voxel aspect Z : Y : X (see above) |
+| `anisotropy` | [1, 1] / [12.87, 1, 1] | voxel aspect Z : Y : X (see above) |
 | `nucleus_grid`, `cytoplasm_grid` | [2, 2] / [1, 2, 2] | StarDist output grid of the inner and outer level (subsampling of the probability and ray maps) |
 | `unet_n_filter_base` | 64 / 32 | filters of the first U-Net level (doubling per level, depth 4); the 2D template has 44.9 M parameters, the 3D template 34.8 M |
 | `unet_pool_schedule` | 2D: [2, 2] per level; 3D: [[1, 2, 2], [2, 2, 2], [2, 2, 2], [1, 2, 2]] | pooling of each of the four U-Net levels; `null` derives it from `anisotropy` |

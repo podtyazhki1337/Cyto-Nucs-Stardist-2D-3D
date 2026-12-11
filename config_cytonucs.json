@@ -9,7 +9,7 @@
   },
   "model": {
     "ndim": 3,
-    "anisotropy": [2.5, 1, 1],
+    "anisotropy": [12.87, 1, 1],
     "nucleus_grid": [1, 2, 2],
     "cytoplasm_grid": [1, 2, 2],
     "unet_n_filter_base": 32,
