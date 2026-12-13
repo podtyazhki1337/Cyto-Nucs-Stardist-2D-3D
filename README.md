@@ -64,9 +64,7 @@ docker/run.sh bash                     # a shell in the image
 - Other files of the current folder are under `/work` in the container (e.g. `--config /work/my_config.json`).
 - `CYTONUCS_GPUS=device=1` picks a GPU, `CYTONUCS_GPUS=none` runs on the CPU; `CYTONUCS_DATA`, `CYTONUCS_RUNS` and
   `CYTONUCS_MODELS` mount other folders.
-- `docker build -t podtyazhki1337/cytonucs .` builds the image from this repository. On Docker Hub, `v1` is the image
-  of release v1 (the code of the paper), `latest` follows this repository, and the other tags name the commit an
-  image was built from.
+- `docker build -t podtyazhki1337/cytonucs .` builds the image from this repository. On Docker Hub, `latest` follows this repository.
 - The image holds CytoNucs, StarDist and HydraStarDist. Cellpose, InstanSeg and nnU-Net need environments of their
   own (see [Baselines](#baselines)).
 
@@ -391,8 +389,7 @@ archive (`CITATION.cff`; GitHub shows it under "Cite this repository"):
 > Maiurov, M., Horváth, P. (2026). CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided
 > Mask Refinement (code). Zenodo. https://doi.org/10.5281/zenodo.24581960
 
-This concept DOI covers all versions and resolves to the latest; release v1, the code of the paper, has its own
-version DOI, [10.5281/zenodo.25084032](https://doi.org/10.5281/zenodo.25084032).
+This concept DOI covers all versions and resolves to the latest [10.5281/zenodo.25084032](https://doi.org/10.5281/zenodo.25095565).
 
 Contact: mayurovm@gmail.com
 
