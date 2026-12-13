@@ -16,8 +16,8 @@ identifiers:
     value: 10.5281/zenodo.24581960
     description: "Zenodo archive, all versions"
   - type: doi
-    value: 10.5281/zenodo.24582060
-    description: "Zenodo archive of release v.1.0.1"
+    value: 10.5281/zenodo.25095565
+    description: "Zenodo archive, current version"
 repository-code: "https://github.com/podtyazhki1337/Cyto-Nucs-Stardist-2D-3D"
 url: "https://huggingface.co/Podtyazhki1337/cytonucs"
 keywords:

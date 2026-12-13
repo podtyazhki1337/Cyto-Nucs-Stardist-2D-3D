@@ -389,7 +389,8 @@ archive (`CITATION.cff`; GitHub shows it under "Cite this repository"):
 > Maiurov, M., Horváth, P. (2026). CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided
 > Mask Refinement (code). Zenodo. https://doi.org/10.5281/zenodo.24581960
 
-This concept DOI covers all versions and resolves to the latest [10.5281/zenodo.25084032](https://doi.org/10.5281/zenodo.25095565).
+This concept DOI covers all versions and resolves to the latest version, currently
+[10.5281/zenodo.25095565](https://doi.org/10.5281/zenodo.25095565).
 
 Contact: mayurovm@gmail.com
 
