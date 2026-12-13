@@ -271,6 +271,7 @@ def main():
     # no fallback that needs no scratch memory, and large KiTS23 volumes failed to allocate the scratch space.
     memory_limit = args.memory_limit or int(os.environ.get('GPU_MEMORY_LIMIT_MB', 0) or 0) or None   # the queue's cap
     output = Path(args.output or str(args.weights) + f'.hierarchy_{args.split}.json')
+    output.parent.mkdir(parents=True, exist_ok=True)
     resume = str(output) + '.records.jsonl' if args.resume else None
     result = score(args.config, args.weights, args.split, args.limit, memory_limit, args.predictions, resume)
     output.write_text(json.dumps(result, indent=1))

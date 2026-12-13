@@ -142,7 +142,7 @@ def quiet_startup(verbose_flag=False):
     filter_native_stderr()
     if _level == 'debug':
         return
-    os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '3')
+    os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')     # C++ info and warnings; errors stay visible
     import warnings
     warnings.filterwarnings('ignore', message='pkg_resources is deprecated')
     warnings.filterwarnings('ignore', message='Converting sparse IndexedSlices')

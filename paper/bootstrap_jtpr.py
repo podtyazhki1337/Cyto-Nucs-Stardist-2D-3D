@@ -15,6 +15,7 @@ if len(sys.argv) < 5 or sys.argv[1] in ('-h', '--help'):
     print(__doc__)
     sys.exit(0 if sys.argv[1:2] in (['-h'], ['--help']) else 2)
 data, split, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+out.parent.mkdir(parents=True, exist_ok=True)
 methods = [a.split('=', 1) for a in sys.argv[4:]]
 levels = ['nucleus', 'cytoplasm']; pairs = [('nucleus', 'cytoplasm')]; key = 'nucleus_cytoplasm'
 names = sorted(p.name for p in (data / split / 'images').iterdir() if p.suffix.lower() in ('.tif', '.tiff'))

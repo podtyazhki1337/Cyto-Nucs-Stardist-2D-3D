@@ -81,6 +81,7 @@ def main():
     os.environ.setdefault('CUDA_VISIBLE_DEVICES', '')
     report = recalibrate(args.run, args.epoch)
     out = Path(args.output or Path(args.run) / 'quality_gates_ap.json')
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=1))
     for head, h in report['heads'].items():
         print(f"{head}: val AP ungated {h['ap_ungated']:.3f}, stored gates {h['ap_stored_gates']:.3f}, AP gates "

@@ -14,6 +14,9 @@ import sys
 import time
 from pathlib import Path
 
+if len(sys.argv) < 3 or sys.argv[1] in ('-h', '--help'):
+    print(__doc__)
+    sys.exit(0 if sys.argv[1:2] in (['-h'], ['--help']) else 2)
 output, script, argv = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
 if '--torchvision-stub' in argv:      # as run_cellpose_sam3d.py does, but before cellpose (and so torchvision) is imported
     sys.path.insert(0, str(Path(script).resolve().parent / 'torchvision_stub'))

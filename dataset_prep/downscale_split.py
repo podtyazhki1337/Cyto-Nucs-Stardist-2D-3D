@@ -77,6 +77,8 @@ def downscale_split(dataset, output, factor=2):
         raise ValueError('factor must be an integer of at least 2')
     if output.exists() and any(output.iterdir()):
         raise FileExistsError(f'{output} is not empty')
+    if not any((dataset / folder / 'images').is_dir() for folder in FOLDERS):
+        raise FileNotFoundError(f'{dataset} holds no <split>/images folder ({", ".join(FOLDERS)})')
     lost = {}
     for folder in FOLDERS:
         source = dataset / folder

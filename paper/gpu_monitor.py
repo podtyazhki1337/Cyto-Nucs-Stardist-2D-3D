@@ -75,6 +75,7 @@ def main():
     parser.add_argument('--tree', type=int, default=os.getppid(), help='root of the process tree whose host memory is sampled')
     args = parser.parse_args()
     start = time.time()
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     with open(args.output, 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(('time_s',) + FIELDS + ('host_rss_gb', 'host_anon_gb'))

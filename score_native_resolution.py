@@ -146,8 +146,9 @@ def main():
     if args.gpu is not None:
         os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
     os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '3')
-    results = score(args.config, args.weights, args.splits, args.native)
     output = Path(args.output or str(args.weights) + '.native_scores.json')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    results = score(args.config, args.weights, args.splits, args.native)
     output.write_text(json.dumps(results, indent=1))
     print('->', output)
 

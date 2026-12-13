@@ -66,6 +66,7 @@ def main():
     results = {split: score_predictions(args.data, args.predictions, split, args.levels, args.timing, args.jtpr_ious)
                for split in args.split}
     output = Path(args.output or Path(args.predictions) / 'scores.json')
+    output.parent.mkdir(parents=True, exist_ok=True)
     previous = json.loads(output.read_text()) if output.is_file() else {}       # splits scored before stay
     output.write_text(json.dumps({**previous, **results}, indent=1))
     print('->', output)

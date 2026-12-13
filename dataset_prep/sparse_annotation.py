@@ -8,7 +8,8 @@ not annotate as unknown. The outer level (cells) stays fully annotated; val and 
 
 Cells are chosen among those of train_regions/ (whole volumes; cells whose box centre lies in a train
 block and that have at least one assigned inner object); the same label IDs are applied to the train
-tiles. Unchanged files are hard links to the source dataset; changed ones are new files.
+tiles. Unchanged files are hard links to the source dataset (copies when the output is on another disk); changed
+ones are new files.
 
 Usage:
   python dataset_prep/sparse_annotation.py --dataset DIR --output DIR_k5 --cells 5 [--seed 0]
@@ -77,7 +78,13 @@ def sparse_annotation(dataset, output, cells, seed=0, inner='nucleus', outer='cy
         volume['cells'] = {label for s, label in picked if s == stem}
         volume['kept'] = {n for n, c in volume['pairs'].items() if c in volume['cells']}
 
-    shutil.copytree(dataset, output, copy_function=os.link)
+    def link_or_copy(source, target):         # hard links on the same disk, copies across disks
+        try:
+            os.link(source, target)
+        except OSError:
+            shutil.copy2(source, target)
+
+    shutil.copytree(dataset, output, copy_function=link_or_copy)
     summary = dict(source=str(dataset.resolve()), inner=inner, outer=outer, cells=cells, seed=seed,
                    unknown_label=unknown_label, candidates=len(candidates),
                    chosen={stem: sorted(v['cells']) for stem, v in volumes.items()},

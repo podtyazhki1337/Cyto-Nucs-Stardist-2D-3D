@@ -59,6 +59,7 @@ def main():
                                       prob_thresh_cytoplasm=inference['prob_thresh_cytoplasm'],
                                       nms_thresh=inference['nms_thresh'])
         values, report = calibrate_after_training(predictor, val.data_pool, keys, budget=args.budget)
+    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     Path(args.output).write_text(json.dumps(dict(values=values, report=report, config=str(args.config),
                                                  weights=str(args.weights)), indent=2))
     print(f'{keys} -> {values} -> {args.output}')

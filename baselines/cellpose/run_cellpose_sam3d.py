@@ -18,9 +18,9 @@ whole-block protocol (evaluate_blocks.py).
   - predictions, training.json and --score as run_cellpose3d.py.
 
 Usage:
-  python run_cellpose3d.py --name cp3d_hela --gpu 0          (cellpose env)
-  python run_cellpose3d.py --name cp3d_hela --score          (CytoNucs env)
-  python run_cellpose3d.py --name cp3d_hela --gpu 0 --reuse-models   (settings and predictions again, same models)
+  python run_cellpose_sam3d.py --name cpsam3d_hela --gpu 0          (an env with cellpose 4)
+  python run_cellpose_sam3d.py --name cpsam3d_hela --score          (CytoNucs env)
+  python run_cellpose_sam3d.py --name cpsam3d_hela --gpu 0 --reuse-models   (settings and predictions again, same models)
 """
 import argparse
 import json
