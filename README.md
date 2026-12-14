@@ -2,12 +2,12 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24581960.svg)](https://doi.org/10.5281/zenodo.24581960)
 
+![CytoNucs predictions next to the input: cells and nuclei in 2D microscopy and in a 3D spheroid, kidneys and renal masses in 3D CT](docs/figures/cytonucs_2d_3d.gif)
+
 CytoNucs segments objects that lie inside other objects (nuclei inside cells, tumours inside kidneys, nucleoli inside
 nuclei inside cells) in 2D images and 3D volumes, including anisotropic ones. Every object of every level gets an
 instance mask, and every child object is linked to its parent; a cell may hold several nuclei. Levels may be
 annotated in parts of the training data only.
-
-![CytoNucs predictions next to the input: cells and nuclei in 2D microscopy and in a 3D spheroid, kidneys and renal masses in 3D CT](docs/figures/cytonucs_2d_3d.gif)
 
 ![CytoNucs segments nested objects and links them across levels: a nucleus linked to its cell in a spheroid, a renal mass linked to its kidney in CT](docs/figures/graphical_abstract.png)
 
