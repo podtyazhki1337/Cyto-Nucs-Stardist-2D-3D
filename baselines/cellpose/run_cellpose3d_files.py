@@ -51,7 +51,8 @@ parser.add_argument('--side-step', type=int, default=16, help='every n-th XZ and
 parser.add_argument('--epochs', type=int, default=300)
 parser.add_argument('--nimg-per-epoch', type=int, default=800)
 parser.add_argument('--batch', type=int, default=8)
-parser.add_argument('--splits', nargs='+', default=['val', 'test'])
+parser.add_argument('--splits', nargs='+', default=['val', 'test'],
+                    help='splits to predict; val is required (the in-outer share is chosen on its predictions)')
 parser.add_argument('--limit', type=int, help='first N volumes of every split (smoke tests)')
 parser.add_argument('--reuse-models', action='store_true',
                     help='skip the training of a level whose model is in <basedir>/<name>/models (its training hours '
@@ -59,6 +60,8 @@ parser.add_argument('--reuse-models', action='store_true',
 parser.add_argument('--basedir', default='runs/cellpose')
 parser.add_argument('--cache', help='folder of the training planes (default runs/cellpose/cache/<name>)')
 args = parser.parse_args()
+if 'val' not in args.splits:
+    parser.error('--splits must include val: the in-outer share is chosen on the val predictions of --select-data')
 os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
 
 import numpy as np

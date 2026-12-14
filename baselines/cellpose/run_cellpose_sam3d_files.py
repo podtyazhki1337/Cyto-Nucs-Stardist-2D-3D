@@ -33,7 +33,8 @@ parser.add_argument('--side-step', type=int, default=16, help='every n-th XZ and
 parser.add_argument('--epochs', type=int, default=100)
 parser.add_argument('--nimg-per-epoch', type=int, default=800)
 parser.add_argument('--batch', type=int, default=4)
-parser.add_argument('--splits', nargs='+', default=['val', 'test'])
+parser.add_argument('--splits', nargs='+', default=['val', 'test'],
+                    help='splits to predict; val is required (the in-outer share is chosen on its predictions)')
 parser.add_argument('--limit', type=int, help='first N volumes of every split (smoke tests)')
 parser.add_argument('--reuse-models', action='store_true',
                     help='skip the training of a level whose model is in <basedir>/<name>/models (its training hours '
@@ -42,6 +43,8 @@ parser.add_argument('--basedir', default='runs/cellpose')
 parser.add_argument('--torchvision-stub', action='store_true', help='load torchvision_stub/ instead of torchvision (run_cellpose_sam.py)')
 parser.add_argument('--cache', help='folder of the training planes (default runs/cellpose/cache/<name>)')
 args = parser.parse_args()
+if 'val' not in args.splits:
+    parser.error('--splits must include val: the in-outer share is chosen on the val predictions of --select-data')
 os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
 import sys
 if args.torchvision_stub:
@@ -228,8 +231,7 @@ def main():
         path = OUT / 'models' / level
         reused = args.reuse_models and path.is_file() and level in previous
         if reused:
-            hours, planes, object_diameter = (previous[level][k] for k in ('training_hours', 'training_planes', 'diameters'))
-            object_diameter = object_diameter['objects']
+            hours, planes = (previous[level][k] for k in ('training_hours', 'training_planes'))
         else:
             model = models.CellposeModel(gpu=gpu, pretrained_model=args.pretrained)
             files, flow_files, object_diameter = train_planes(level, CACHE / level, model.device)

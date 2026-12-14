@@ -277,4 +277,5 @@ python score_hierarchy.py --config models/helacytonuc_e7_clean/config.json \
     --weights models/helacytonuc_e7_clean/weights_best.weights.h5 --split test
 ```
 
-The model card lists the folders and their test scores.
+The model card lists the folders and their test scores. GPU runs are not bit-identical (cuDNN chooses the
+convolution algorithms per input shape), so scores computed again can differ from the card in the third decimal.

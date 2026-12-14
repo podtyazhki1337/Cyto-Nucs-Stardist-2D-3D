@@ -167,11 +167,21 @@ def predict_splits(chosen):
     return timing
 
 
+def weights_path(spec):
+    """The weights of a level in training.json: absolute as written by training, or relative to the run folder
+    (e.g. a downloaded model). A missing file is an error: Cellpose would fall back to its default model."""
+    path = Path(spec['weights'])
+    path = path if path.is_absolute() else OUT / path
+    if not path.is_file():
+        raise FileNotFoundError(f'weights not found: {path}')
+    return str(path)
+
+
 def predict_only():
     """--predict-only: the models of training.json with their chosen settings."""
     info = json.loads((OUT / 'training.json').read_text())
     gpu = torch.cuda.is_available()
-    chosen = {level: (models.CellposeModel(gpu=gpu, pretrained_model=spec['weights']),
+    chosen = {level: (models.CellposeModel(gpu=gpu, pretrained_model=weights_path(spec)),
                       (spec['cellprob_threshold'], spec['flow_threshold'])) for level, spec in info['levels'].items()}
     seconds = predict_splits(chosen)
     path = OUT / 'predict_seconds.json'
