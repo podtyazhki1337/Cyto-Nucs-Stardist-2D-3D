@@ -233,7 +233,8 @@ The two templates are the final 2D and 3D recipes of the paper (`configs/helacyt
 every option, what to change for your data (object scale, crop size, 3D anisotropy, GPU memory) and how a
 configuration is completed by the method settings and by the training data.
 
-The console shows the configuration and the model settings at the start, gradient norms every
+The console shows the configuration and the model settings at the start, a progress bar of the training steps (also
+when the output goes to a log file, then redrawn every 5 s; `CYTONUCS_PROGRESS=0` turns it off), gradient norms every
 `training.log_every_steps` steps, one line per epoch (training and validation loss, time), at every full validation
 the thresholds, quality gates and the AP of each level with the linked JTPR, and the calibration after training.
 `--verbose` (or `CYTONUCS_LOG=debug`) adds the internal diagnostics: tiling, proposal and refinement counts, scores

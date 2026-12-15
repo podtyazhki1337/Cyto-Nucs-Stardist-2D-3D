@@ -32,7 +32,9 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument('--data', default='data/Cytonucs_Emese_Hela/patches_split_hela')
 parser.add_argument('--name', required=True)
-parser.add_argument('--gpu', default='0')
+parser.add_argument('--gpu', default=None,
+                    help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                         'environment, else 0); "" runs on the CPU')
 parser.add_argument('--cell-channels', type=int, nargs=2, default=[2, 3], help='Cellpose channels [cytoplasm, nucleus] (1=R 2=G 3=B)')
 parser.add_argument('--nucleus-channel', type=int, default=3)
 parser.add_argument('--anisotropy', type=float, default=25.7,
@@ -49,7 +51,8 @@ parser.add_argument('--reuse-models', action='store_true',
 parser.add_argument('--basedir', default='runs/cellpose')
 parser.add_argument('--torchvision-stub', action='store_true', help='load torchvision_stub/ instead of torchvision (run_cellpose_sam.py)')
 args = parser.parse_args()
-os.environ['CUDA_VISIBLE_DEVICES'] = '' if args.score else args.gpu
+os.environ['CUDA_VISIBLE_DEVICES'] = '' if args.score else (
+    args.gpu if args.gpu is not None else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 if args.torchvision_stub:

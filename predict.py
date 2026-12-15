@@ -32,9 +32,12 @@ def main():
     parser.add_argument('--weights', required=True, help='weights file in the run folder (geometry.json next to it)')
     parser.add_argument('--input', required=True, help='folder of images')
     parser.add_argument('--output', required=True, help='folder for the labels')
-    parser.add_argument('--gpu', default='0', help="GPU index ('' for the CPU)")
+    parser.add_argument('--gpu', default=None,
+                        help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                             'environment, else 0); "" runs on the CPU')
     args = parser.parse_args()
-    os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+    os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                          else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
     os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')
 
     from cytonucs_log import quiet_libraries, quiet_startup

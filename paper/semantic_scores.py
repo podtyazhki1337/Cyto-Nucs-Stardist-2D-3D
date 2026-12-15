@@ -29,10 +29,13 @@ def main():
     parser.add_argument('--weights', required=True)
     parser.add_argument('--split', default='test')
     parser.add_argument('--predictions', required=True, help='folder of saved predictions (<level>/<name>)')
-    parser.add_argument('--gpu', default='0')
+    parser.add_argument('--gpu', default=None,
+                        help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                             'environment, else 0); "" runs on the CPU')
     parser.add_argument('--memory-limit', type=int, help='GPU memory cap in MB')
     args = parser.parse_args()
-    os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+    os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                          else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
     import tensorflow as tf
     import tifffile
     for gpu in tf.config.list_physical_devices('GPU'):

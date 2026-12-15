@@ -6,7 +6,7 @@ and ensures stable training on GPU.
 """
 import tensorflow as tf
 import os
-from cytonucs_log import debug
+from cytonucs_log import debug, warn_once
 os.environ['TF_GPU_ALLOCATOR'] = 'cuda_malloc_async'
 
 def _total_memory_mb(visible_devices=None):
@@ -31,13 +31,20 @@ def setup_gpu(memory_limit=None, allow_growth=True, visible_devices=None):
     Args:
         memory_limit: int, maximum GPU memory in MB (None = unlimited)
         allow_growth: bool, allow dynamic memory allocation
-        visible_devices: str, comma-separated GPU indices (e.g., "0,1")
+        visible_devices: str, comma-separated GPU indices (e.g., "0,1"); used only when CUDA_VISIBLE_DEVICES is not
+            set in the environment, which wins (`CUDA_VISIBLE_DEVICES=2 python train_cytonucs.py ...` runs on GPU 2
+            whatever gpu_config.visible_devices says)
 
     Returns:
         list of available GPU devices
     """
-    # Set visible devices if specified
-    if visible_devices is not None:
+    environment = os.environ.get('CUDA_VISIBLE_DEVICES')
+    if environment is not None:
+        if visible_devices is not None and str(visible_devices) != environment:
+            warn_once('gpu-environment', f"GPU: CUDA_VISIBLE_DEVICES={environment!r} from the environment "
+                      f"(gpu_config.visible_devices {str(visible_devices)!r} not used)")
+        visible_devices = environment
+    elif visible_devices is not None:
         os.environ['CUDA_VISIBLE_DEVICES'] = str(visible_devices)
 
     # A job that shares its GPU is capped by GPU_MEMORY_LIMIT_MB; a limit in the config wins.

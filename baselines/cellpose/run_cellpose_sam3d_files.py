@@ -26,7 +26,9 @@ parser.add_argument('--select-data', default='data/KiTS23/cytonucs_3x078_val16',
 parser.add_argument('--levels', nargs=2, default=['mass', 'kidney'], help='inner level first')
 parser.add_argument('--min-mm3', type=float, nargs=2, default=[32., 1600.], help='smallest object of each level')
 parser.add_argument('--name', required=True)
-parser.add_argument('--gpu', default='0')
+parser.add_argument('--gpu', default=None,
+                    help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                         'environment, else 0); "" runs on the CPU')
 parser.add_argument('--pretrained', default='cpsam')
 parser.add_argument('--anisotropy', type=float, help='Z spacing / XY spacing (default from <data>/kits23.json)')
 parser.add_argument('--side-step', type=int, default=16, help='every n-th XZ and YZ plane of a train volume is a training image')
@@ -45,7 +47,8 @@ parser.add_argument('--cache', help='folder of the training planes (default runs
 args = parser.parse_args()
 if 'val' not in args.splits:
     parser.error('--splits must include val: the in-outer share is chosen on the val predictions of --select-data')
-os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                      else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
 import sys
 if args.torchvision_stub:
     sys.path.insert(0, str(Path(__file__).resolve().parent / 'torchvision_stub'))

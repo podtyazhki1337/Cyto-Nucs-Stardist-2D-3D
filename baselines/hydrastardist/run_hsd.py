@@ -45,7 +45,9 @@ parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.R
 parser.add_argument('--data', required=True)
 parser.add_argument('--inner', default='nucleus')
 parser.add_argument('--outer', default='cytoplasm')
-parser.add_argument('--gpu', default='')
+parser.add_argument('--gpu', default=None,
+                    help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                         'environment, else 0); "" runs on the CPU')
 parser.add_argument('--epochs', type=int, default=400)
 parser.add_argument('--steps', type=int, default=100)
 parser.add_argument('--batch', type=int, default=32)
@@ -62,7 +64,8 @@ parser.add_argument('--predictions', help='with --score: folder for the predicte
 parser.add_argument('--fixed-thresholds', type=float, nargs=2, metavar=('PROB', 'NMS'),
                     help='use these thresholds for both branches instead of optimising them (smoke tests)')
 args = parser.parse_args()
-os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                      else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
 os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')
 
 import numpy as np

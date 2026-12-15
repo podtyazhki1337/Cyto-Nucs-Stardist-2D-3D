@@ -846,8 +846,8 @@ class CytoNucsTrainer:
                                   f"|| refine: {float(r_n):.3f} "
                                   f"| clip: {float(self.config.gradient_clip_norm)}")
 
-                        # Update progress bar
-                        train_pbar.set_postfix({'loss': f'{loss.numpy():.4f}'})
+                        # Update progress bar (drawn at the bar's own interval, not at every step)
+                        train_pbar.set_postfix({'loss': f'{loss.numpy():.4f}'}, refresh=False)
            
                 finally:
                     prefetch.stop()

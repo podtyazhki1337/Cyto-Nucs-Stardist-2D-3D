@@ -21,10 +21,13 @@ def main():
     parser.add_argument('--config', required=True)
     parser.add_argument('--weights', required=True)
     parser.add_argument('--output', required=True)
-    parser.add_argument('--gpu', default='0')
+    parser.add_argument('--gpu', default=None,
+                        help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                             'environment, else 0); "" runs on the CPU')
     parser.add_argument('--budget', type=float, default=300.0, help='seconds, as at the end of training')
     args = parser.parse_args()
-    os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+    os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                          else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
     from cytonucs_log import quiet_libraries, quiet_startup
     quiet_startup()
     import tensorflow as tf

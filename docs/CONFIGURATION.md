@@ -66,7 +66,8 @@ about 5.5 h for the 3D recipe (200 epochs), 17-22 h for 1000 epochs in 3D (`e_za
    weights without `--weights`.
 2. `data.dataset_dir`: the dataset in the layout of the README (`train/`, `val/`, `test/`, each with `images/` and
    `<level>_masks/`). `val/` is needed: the checkpoint and the inference settings are chosen on it.
-3. `gpu_config.visible_devices`: the GPU index (`"0"`); `""` runs on the CPU (slow).
+3. `gpu_config.visible_devices`: the GPU index (`"0"`) when `CUDA_VISIBLE_DEVICES` is not set; the environment
+   variable wins (`CUDA_VISIBLE_DEVICES=2 python train_cytonucs.py ...` runs on GPU 2). `""` runs on the CPU (slow).
 4. **Object scale and crop size.** The crop should hold whole objects of the outer level with some context. The
    paper trains on 256 x 256 crops for cells whose median largest radius is 16 px (TissueNet), 35 px (HeLaCytoNuc)
    and 122 px (BBBC020); `geometry.json` of a run reports these radii (`median_max_dist_*`). For much larger cells,
@@ -103,7 +104,7 @@ given in the column "Otherwise").
 | `data.repool_freq` | 10 | epochs between two draws of the training images kept in memory (when not all of them fit) |
 | `data.pool_size` | from the data | training images kept in memory; `null` or -1: all of them |
 | `output.basedir` | `runs` | parent folder of the run folders |
-| `gpu_config.visible_devices` | `"0"` | GPU index; `""` for the CPU |
+| `gpu_config.visible_devices` | `"0"` | GPU index when `CUDA_VISIBLE_DEVICES` is not set (the variable wins); `""` for the CPU |
 
 ### model
 

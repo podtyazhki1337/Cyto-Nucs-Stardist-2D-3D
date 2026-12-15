@@ -121,7 +121,7 @@ def window_images(raw, native, factor, windows, channels):
 
 
 def tf_setup(gpu):
-    os.environ['CUDA_VISIBLE_DEVICES'] = gpu
+    os.environ['CUDA_VISIBLE_DEVICES'] = gpu if gpu is not None else os.environ.get('CUDA_VISIBLE_DEVICES', '0')
     import tensorflow as tf
     for g in tf.config.list_physical_devices('GPU'):
         tf.config.experimental.set_memory_growth(g, True)
@@ -423,7 +423,8 @@ def score(args):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('step', choices=('cache', 'search', 'configs', 'predict', 'score'))
-    p.add_argument('--config'); p.add_argument('--weights'); p.add_argument('--out'); p.add_argument('--gpu', default='0')
+    p.add_argument('--config'); p.add_argument('--weights'); p.add_argument('--out')
+    p.add_argument('--gpu', default=None, help='GPU index (default: CUDA_VISIBLE_DEVICES of the environment, else 0)')
     p.add_argument('--margin', type=int, default=192); p.add_argument('--split', default='test')
     p.add_argument('--arm', choices=('joint', 'separate')); p.add_argument('--w', type=float, default=0.5)
     p.add_argument('--joint'); p.add_argument('--inner'); p.add_argument('--outer'); p.add_argument('--workers', type=int, default=4)

@@ -32,7 +32,9 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument('--data', required=True)
 parser.add_argument('--name', required=True)
-parser.add_argument('--gpu', default='0')
+parser.add_argument('--gpu', default=None,
+                    help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                         'environment, else 0); "" runs on the CPU')
 parser.add_argument('--inner', default='nucleus')
 parser.add_argument('--outer', default='cytoplasm')
 parser.add_argument('--cell-channels', type=int, nargs=2, required=True, help='channels [cytoplasm, nucleus] (1=R 2=G 3=B)')
@@ -53,7 +55,8 @@ parser.add_argument('--seed', type=int, default=0,
                     help="0: Cellpose's own sampling (it seeds numpy with the epoch number); k > 0 offsets those seeds by "
                          "k * 1000003 and seeds torch with k, as run_cellpose.py")
 args = parser.parse_args()
-os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                      else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
 if args.torchvision_stub:
     sys.path.insert(0, str(Path(__file__).resolve().parent / 'torchvision_stub'))
 

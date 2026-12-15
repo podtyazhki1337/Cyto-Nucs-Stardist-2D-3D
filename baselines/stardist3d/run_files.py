@@ -40,7 +40,9 @@ from types import SimpleNamespace
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument('--data', required=True)
 parser.add_argument('--target', help='object level to train (masks in <split>/<target>_masks)')
-parser.add_argument('--gpu', default='')
+parser.add_argument('--gpu', default=None,
+                    help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                         'environment, else 0); "" runs on the CPU')
 parser.add_argument('--epochs', type=int, default=300)
 parser.add_argument('--steps', type=int, default=100)
 parser.add_argument('--batch', type=int, default=2, help='patches per step (as image_batch_size of the CytoNucs run)')
@@ -67,7 +69,8 @@ parser.add_argument('--drop-cache', action='store_true',
 parser.add_argument('--fixed-thresholds', type=float, nargs=2, metavar=('PROB', 'NMS'),
                     help='use these thresholds instead of optimising them on the val volumes (smoke tests)')
 args = parser.parse_args()
-os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                      else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
 import resource                                       # every memory-mapped volume holds a file descriptor
 resource.setrlimit(resource.RLIMIT_NOFILE, (resource.getrlimit(resource.RLIMIT_NOFILE)[1],) * 2)
 os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')

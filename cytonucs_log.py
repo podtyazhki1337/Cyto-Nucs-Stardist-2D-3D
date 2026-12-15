@@ -8,6 +8,7 @@ Two levels:
                     warning of the autotuner, hundreds of identical lines, which is dropped at both levels).
 Choose debug with train_cytonucs.py --verbose, or with CYTONUCS_LOG=debug in the environment (any script). The
 scoring and prediction scripts (predict.py, evaluate_blocks.py, score_*.py) print one line per image or split.
+Training epochs and validation show a progress bar, also in a log file (see progress(); CYTONUCS_PROGRESS=0: none).
 """
 import atexit
 import logging
@@ -71,17 +72,30 @@ def warn_once(key, *args, **kwargs):
 
 
 def progress(iterable=None, **kwargs):
-    """tqdm progress bar on a terminal; in a log file no bar (one summary line per epoch follows), unless debug."""
+    """tqdm progress bar (steps, rate, time left, loss) on standard output, the stream of the other lines of a run
+    (gradient norms, epoch lines), so they stay in order. On a terminal it is redrawn in place; when the output goes to
+    a pipe or a file (`... | tee run.log`, `> run.log`) it is redrawn at most every PROGRESS_LOG_SECONDS, 100 columns
+    wide, so a log stays small and `tail -f` / tmux still show it moving. CYTONUCS_PROGRESS=0 turns the bars off."""
     from tqdm import tqdm
-    tty = sys.stderr.isatty() if _stderr_tty is None else _stderr_tty
-    kwargs.setdefault('disable', not (tty or _level == 'debug'))
+    tty = os.isatty(1)
+    off = os.environ.get('CYTONUCS_PROGRESS', '').strip().lower() in ('0', 'off', 'false', 'no')
+    kwargs.setdefault('file', sys.stdout)
+    kwargs.setdefault('disable', off)
     kwargs.setdefault('leave', _level == 'debug')
-    if _stderr_tty is None:
-        kwargs.setdefault('dynamic_ncols', True)
-    else:                                   # stderr is the filter pipe: take the width of the terminal
+    if tty:                                 # sys.stdout may be the run's console tee: take the terminal's width
         import shutil
         kwargs.setdefault('ncols', shutil.get_terminal_size().columns)
+    else:
+        kwargs.setdefault('mininterval', PROGRESS_LOG_SECONDS)
+        kwargs.setdefault('ncols', 100)
+        try:                                # whole lines at once (the console tee of a training run does the same)
+            sys.stdout.reconfigure(line_buffering=True)
+        except (AttributeError, ValueError):
+            pass
     return tqdm(iterable, **kwargs)
+
+
+PROGRESS_LOG_SECONDS = 5.0
 
 
 def filter_native_stderr():

@@ -456,6 +456,8 @@ def run_logged(config_path, main):
         # Handlers created during a run (e.g. TensorFlow logging) may outlive it.
         def write(self, text):
             self.stream.write(text)
+            if '\n' in text:            # whole lines at once (the progress bar flushes itself)
+                self.stream.flush()
             if not self.log.closed:
                 self.log.write(text); self.log.flush()
         def flush(self):

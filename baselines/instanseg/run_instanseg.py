@@ -40,7 +40,9 @@ from pathlib import Path
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument('--data', required=True)
 parser.add_argument('--name', required=True)
-parser.add_argument('--gpu', default='0')
+parser.add_argument('--gpu', default=None,
+                    help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                         'environment, else 0); "" runs on the CPU')
 parser.add_argument('--inner', default='nucleus')
 parser.add_argument('--outer', default='cytoplasm')
 parser.add_argument('--nucleus-channel', type=int, required=True, help='1 = R, 2 = G, 3 = B (as run_cellpose.py)')
@@ -62,7 +64,8 @@ parser.add_argument('--pixel-size', type=float, default=None,
                     help='trained model: nominal pixel size of the files (um/px); InstanSeg rescales them to %s um/px. '
                          'Default: native resolution' % 0.5)
 args = parser.parse_args()
-os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                      else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
 
 import numpy as np
 import tifffile

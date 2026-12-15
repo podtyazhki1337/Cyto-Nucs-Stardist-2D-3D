@@ -30,7 +30,9 @@ from types import SimpleNamespace
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument('--target', choices=('nucleus', 'cytoplasm'))
 parser.add_argument('--data', default='data/Cytonucs_Emese_Hela/patches_split_hela')
-parser.add_argument('--gpu', default='')
+parser.add_argument('--gpu', default=None,
+                    help='GPU index, sets CUDA_VISIBLE_DEVICES (default: CUDA_VISIBLE_DEVICES of the '
+                         'environment, else 0); "" runs on the CPU')
 parser.add_argument('--epochs', type=int, default=300)
 parser.add_argument('--steps', type=int, default=100)
 parser.add_argument('--like', help='CytoNucs config whose augmentation values are used')
@@ -65,7 +67,8 @@ parser.add_argument('--init-from', help='model name in --basedir whose last weig
 parser.add_argument('--val-data', help='dataset whose train_regions give the val blocks (same volume and blocks as --data), '
                                        'e.g. the fully annotated source of a sparse dataset; default --data')
 args = parser.parse_args()
-os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+os.environ['CUDA_VISIBLE_DEVICES'] = (args.gpu if args.gpu is not None
+                                      else os.environ.get('CUDA_VISIBLE_DEVICES', '0'))
 os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL', '2')
 
 import numpy as np
