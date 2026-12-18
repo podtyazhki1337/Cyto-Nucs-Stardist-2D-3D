@@ -1,6 +1,10 @@
 # CytoNucs: nested instance segmentation with StarDist and prompted mask refinement
 
+[![bioRxiv](https://img.shields.io/badge/bioRxiv-10.64898%2F2026.12.11.771006-b31b1b.svg)](https://doi.org/10.64898/2026.12.11.771006)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24581960.svg)](https://doi.org/10.5281/zenodo.24581960)
+
+Paper (preprint): Maiurov, M., Horváth, P. CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with
+StarDist-Guided Mask Refinement. bioRxiv (2026). https://doi.org/10.64898/2026.12.11.771006
 
 ![CytoNucs predictions next to the input: cells and nuclei in 2D microscopy and in a 3D spheroid, kidneys and renal masses in 3D CT](docs/figures/cytonucs_2d_3d.gif)
 
@@ -117,7 +121,8 @@ filters) are calibrated on the validation set for the checkpoint metric, half li
 
 ## Results of the paper
 
-Figures of the paper (in preparation); [Evaluation](#evaluation) defines AP and linked JTPR.
+Figures of the paper ([preprint](https://doi.org/10.64898/2026.12.11.771006)); [Evaluation](#evaluation) defines AP and
+linked JTPR.
 
 **2D microscopy.** AP against linked JTPR on TissueNet, HeLaCytoNuc, BBBC020 and an external HeLa Kyoto set (models
 trained on HeLaCytoNuc, applied frozen), every method at its own settings and calibrated on validation for the same
@@ -386,8 +391,22 @@ Dockerfile, docker/          the Docker image, its entry point (docker/cytonucs)
 Code: MIT licence (`LICENSE`); the vendored HydraStarDist package keeps its BSD-3-Clause licence. The datasets have
 licences of their own (see the table above).
 
-The paper describing CytoNucs is in preparation; a citation will be added here. To cite the code, use its Zenodo
-archive (`CITATION.cff`; GitHub shows it under "Cite this repository"):
+If you use CytoNucs, please cite the paper (GitHub shows it under "Cite this repository", from `CITATION.cff`):
+
+> Maiurov, M., Horváth, P. (2026). CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided
+> Mask Refinement. bioRxiv. https://doi.org/10.64898/2026.12.11.771006
+
+```bibtex
+@article{maiurov2026cytonucs,
+  title   = {CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided Mask Refinement},
+  author  = {Maiurov, Miroslav and Horv{\'a}th, P{\'e}ter},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.11.771006}
+}
+```
+
+To cite a specific version of the code, use its Zenodo archive:
 
 > Maiurov, M., Horváth, P. (2026). CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided
 > Mask Refinement (code). Zenodo. https://doi.org/10.5281/zenodo.24581960

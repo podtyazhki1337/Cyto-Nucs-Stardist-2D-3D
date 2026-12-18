@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
+message: "If you use this software, please cite the paper below (preferred-citation); the Zenodo DOI identifies the code."
 type: software
 title: "CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided Mask Refinement"
 authors:
@@ -15,6 +15,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24581960
     description: "Zenodo archive, all versions"
+  - type: doi
+    value: 10.64898/2026.12.11.771006
+    description: "Paper (bioRxiv preprint)"
 repository-code: "https://github.com/podtyazhki1337/Cyto-Nucs-Stardist-2D-3D"
 url: "https://huggingface.co/Podtyazhki1337/cytonucs"
 keywords:
@@ -30,3 +33,18 @@ abstract: >-
   inside kidneys) in 2D images and 3D volumes and links every child to its parent. A shared network generates
   StarDist object proposals whose locations and extents define prompts for jointly trained mask refinement branches;
   each child prompt predicts masks for both the child and its parent.
+preferred-citation:
+  type: article
+  status: preprint
+  title: "CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided Mask Refinement"
+  authors:
+    - family-names: Maiurov
+      given-names: Miroslav
+      orcid: "https://orcid.org/0009-0005-5935-6452"
+    - family-names: Horváth
+      given-names: Péter
+      orcid: "https://orcid.org/0000-0002-4492-1798"
+  journal: bioRxiv
+  year: 2026
+  doi: 10.64898/2026.12.11.771006
+  url: "https://doi.org/10.64898/2026.12.11.771006"

@@ -1,7 +1,7 @@
 {
   "title": "CytoNucs: Hierarchical Instance Segmentation in 2D and 3D with StarDist-Guided Mask Refinement (code)",
   "upload_type": "software",
-  "description": "<p>Code of CytoNucs, a hierarchical instance segmentation framework with StarDist-guided mask refinement: training, inference, scoring (AP and linked JTPR), dataset converters, the baselines on the same splits and the analyses of the paper.</p><p>Many objects in biomedical images form hierarchies: nuclei belong to cells, nucleoli to nuclei, and lesions to organs. Quantitative analysis requires both instance masks and the links between related objects. A shared network generates object proposals whose locations and extents define prompts for jointly trained mask refinement branches. Each child prompt predicts masks for both the child and its parent. Separate parent proposals can recover parents without a detected child. The resulting instances are linked using spatial overlap and the masks predicted from the same prompt.</p><p>Pretrained models: https://huggingface.co/Podtyazhki1337/cytonucs (baselines: https://huggingface.co/Podtyazhki1337/cytonucs-baselines). Docker image: https://hub.docker.com/r/podtyazhki1337/cytonucs. Synthetic data: https://huggingface.co/datasets/Podtyazhki1337/cytonucs-synthetic.</p>",
+  "description": "<p>Code of CytoNucs, a hierarchical instance segmentation framework with StarDist-guided mask refinement: training, inference, scoring (AP and linked JTPR), dataset converters, the baselines on the same splits and the analyses of the paper.</p><p>Many objects in biomedical images form hierarchies: nuclei belong to cells, nucleoli to nuclei, and lesions to organs. Quantitative analysis requires both instance masks and the links between related objects. A shared network generates object proposals whose locations and extents define prompts for jointly trained mask refinement branches. Each child prompt predicts masks for both the child and its parent. Separate parent proposals can recover parents without a detected child. The resulting instances are linked using spatial overlap and the masks predicted from the same prompt.</p><p>Paper (bioRxiv preprint): https://doi.org/10.64898/2026.12.11.771006</p><p>Pretrained models: https://huggingface.co/Podtyazhki1337/cytonucs (baselines: https://huggingface.co/Podtyazhki1337/cytonucs-baselines). Docker image: https://hub.docker.com/r/podtyazhki1337/cytonucs. Synthetic data: https://huggingface.co/datasets/Podtyazhki1337/cytonucs-synthetic.</p>",
   "creators": [
     {
       "name": "Maiurov, Miroslav",
@@ -24,6 +24,12 @@
     "deep learning"
   ],
   "related_identifiers": [
+    {
+      "identifier": "10.64898/2026.12.11.771006",
+      "relation": "isSupplementTo",
+      "scheme": "doi",
+      "resource_type": "publication-preprint"
+    },
     {
       "identifier": "https://github.com/podtyazhki1337/Cyto-Nucs-Stardist-2D-3D",
       "relation": "isSupplementTo",
